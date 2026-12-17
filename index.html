@@ -439,6 +439,117 @@
     .list-item span.idx { font-weight: 700; color: #2563eb; min-width: 20px; font-size: 14px; }
     .list-item input { flex: 1; border: none; background: transparent; font-size: 14px; outline: none; }
     .del-btn { border: none; background: transparent; color: #ef4444; cursor: pointer; font-size: 16px; padding: 0 4px; }
+
+    /* 週檢視排版：右邊三天（一、二、三），左邊兩天（四、五） */
+    .week-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      width: 100%;
+    }
+    @media (max-width: 1100px) {
+      .week-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    .week-side {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .day-card {
+      background: rgba(0, 0, 0, 0.14);
+      border: 2px solid var(--line-color);
+      border-radius: 12px;
+      padding: 12px 14px;
+      cursor: pointer;
+      transition: all 0.15s;
+      overflow-x: auto;
+    }
+    body.theme-white .day-card {
+      background: rgba(0, 0, 0, 0.02);
+    }
+    .day-card.active {
+      border-color: var(--accent-color);
+      box-shadow: 0 0 0 2px rgba(255, 209, 102, 0.35);
+    }
+    body.theme-white .day-card.active {
+      box-shadow: 0 0 0 2px rgba(217, 72, 15, 0.25);
+    }
+    .day-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif;
+      font-size: 13px;
+      color: var(--accent-color);
+      margin-bottom: 8px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid var(--line-color);
+    }
+    .day-card .board-content {
+      min-height: 210px;
+      padding: 2px;
+      gap: 12px;
+      font-size: 0.62em;
+    }
+    .day-card .date-col {
+      min-height: 190px;
+      padding-left: 10px;
+      margin-left: 2px;
+    }
+    .day-card .entry-col {
+      min-height: 190px;
+      padding-left: 10px;
+    }
+    .day-card .date-vertical {
+      font-size: calc(var(--font-size) * 0.56);
+      gap: 4px;
+    }
+    .day-card .date-num {
+      font-size: calc(var(--font-size) * 0.48);
+    }
+    .day-card .entry-num {
+      font-size: calc(var(--font-size) * 0.48);
+      min-height: calc(var(--font-size) * 0.52);
+      margin-bottom: 6px;
+    }
+    .day-card .cell-slot {
+      min-height: calc(var(--font-size) * 0.8);
+      min-width: calc(var(--font-size) * 0.95);
+    }
+    .day-card .hanzi, .day-card .plain-char {
+      font-size: calc(var(--font-size) * 0.64);
+      min-width: calc(var(--font-size) * 0.68);
+    }
+    .day-card .bpmf {
+      font-size: calc(var(--font-size) * 0.23);
+    }
+    .day-card .tcy {
+      font-size: calc(var(--font-size) * 0.44);
+    }
+    .day-tabs {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 4px;
+    }
+    .day-tab {
+      flex: 1;
+      padding: 5px 2px;
+      border-radius: 6px;
+      border: 1px solid #d1d5db;
+      background: #f9fafb;
+      font-size: 13px;
+      cursor: pointer;
+      text-align: center;
+    }
+    .day-tab.active {
+      background: #2563eb;
+      color: #fff;
+      border-color: #2563eb;
+      font-weight: 700;
+    }
+
   </style>
 </head>
 <body>
@@ -448,23 +559,16 @@
   <header class="toolbar">
     <div class="toolbar-group">
       <h1>📘 國小低年級直式聯絡簿</h1>
-      <div class="date-inputs" style="display:flex;align-items:center;gap:4px;font-size:13px;">
-        <input type="number" id="rocYearInput" class="date-picker" style="width:62px;text-align:center;" oninput="renderBoard()" title="民國年" />
-        <span>年</span>
-        <input type="number" id="monthInput" class="date-picker" style="width:48px;text-align:center;" min="1" max="12" oninput="renderBoard()" title="月" />
-        <span>月</span>
-        <input type="number" id="dayInput" class="date-picker" style="width:48px;text-align:center;" min="1" max="31" oninput="renderBoard()" title="日" />
-        <span>日</span>
-        <span>星期</span>
-        <select id="weekdayInput" class="date-picker" onchange="renderBoard()" title="星期">
-          <option value="一">一</option>
-          <option value="二">二</option>
-          <option value="三">三</option>
-          <option value="四">四</option>
-          <option value="五">五</option>
-          <option value="六">六</option>
-          <option value="日">日</option>
-        </select>
+      <div class="date-inputs" style="display:flex;align-items:center;gap:6px;font-size:13px;">
+        <button class="btn" style="padding:4px 8px;" onclick="shiftWeek(-1)" title="上一週">◀ 上週</button>
+        <input type="date" id="weekRefDate" class="date-picker" onchange="onPickWeekDate()" title="選擇該週任一天" />
+        <button class="btn" style="padding:4px 8px;" onclick="shiftWeek(1)" title="下一週">下週 ▶</button>
+        <span id="weekRangeLabel" style="font-weight:700;color:#2563eb;margin-left:4px;"></span>
+      </div>
+      <div class="date-inputs" style="display:flex;align-items:center;gap:4px;font-size:13px;background:#f3f4f6;padding:3px 6px;border-radius:6px;">
+        <span>檢視：</span>
+        <button class="btn" id="viewModeWeek" style="padding:3px 8px;font-size:12px;" onclick="setViewMode('week')">整週 (右三左二)</button>
+        <button class="btn" id="viewModeDay" style="padding:3px 8px;font-size:12px;" onclick="setViewMode('day')">單日大畫面</button>
       </div>
       <button class="btn" onclick="toggleTheme()">切換黑板／白底</button>
       <button class="btn btn-primary" onclick="toggleFullscreen()">全螢幕投影</button>
@@ -489,7 +593,11 @@
     </section>
 
     <aside class="editor-panel">
-      <h2>新增今日聯絡事項</h2>
+      <h2>選擇編輯日期</h2>
+      <div class="day-tabs" id="dayTabs"></div>
+      <div id="editingDayLabel" style="font-size:13px;color:#2563eb;font-weight:700;"></div>
+      <hr style="border:none;border-top:1px solid #e5e7eb;margin:2px 0;" />
+      <h2>新增當日聯絡事項</h2>
       <div class="hint-box">
         • <b>滑鼠點按單字</b>：切換「國字＋注音 → 純國字 → 純注音」。<br />
         • <b>注音格式</b>：使用 <code>國字(注音)</code>，例如 <code>心(ㄒㄧㄣ)情(ㄑㄧㄥˊ)</code>。
@@ -530,14 +638,12 @@
   </main>
 
   <script>
-    const STORAGE_KEY = 'contactbook_items_v4';
-    const MODE_KEY = 'contactbook_char_modes_v4';
-    const TAGS_KEY = 'contactbook_custom_tags_v4';
-
-    const DEFAULT_ITEMS = [
-      '心(ㄒㄧㄣ)情(ㄑㄧㄥˊ)小(ㄒㄧㄠˇ)語(ㄩˇ)。',
-      '國(ㄍㄨㄛˊ)語(ㄩˇ)習(ㄒㄧˊ)作(ㄗㄨㄛˋ) p20-p22'
-    ];
+    const WEEKLY_KEY = 'contactbook_weekly_v5';
+    const MODE_KEY = 'contactbook_char_modes_v5';
+    const TAGS_KEY = 'contactbook_custom_tags_v5';
+    const MAX_CELLS_PER_COL = 7;
+    const TOTAL_COLS = 6;
+    const WEEKDAY_NAMES = ['一', '二', '三', '四', '五'];
 
     const DEFAULT_TAGS = [
       { label: '國習', value: '國(ㄍㄨㄛˊ)習(ㄒㄧˊ) ' },
@@ -547,40 +653,130 @@
       { label: '帶水壺', value: '帶(ㄉㄞˋ)水(ㄕㄨㄟˇ)壺(ㄏㄨˊ) ' }
     ];
 
-    let items = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || DEFAULT_ITEMS;
+    let allDays = JSON.parse(localStorage.getItem(WEEKLY_KEY) || '{}');
     let charModes = JSON.parse(localStorage.getItem(MODE_KEY) || '{}');
     let customTags = JSON.parse(localStorage.getItem(TAGS_KEY) || 'null') || DEFAULT_TAGS;
+    let viewMode = 'week'; // 'week' or 'day'
+    let activeDateStr = formatDateKey(new Date());
+    let mondayDate = getMonday(new Date());
 
-    function initDatePicker() {
-      const now = new Date();
-      const dayChars = ['日', '一', '二', '三', '四', '五', '六'];
-      document.getElementById('rocYearInput').value = now.getFullYear() - 1911;
-      document.getElementById('monthInput').value = now.getMonth() + 1;
-      document.getElementById('dayInput').value = now.getDate();
-      document.getElementById('weekdayInput').value = dayChars[now.getDay()];
+    // 若今天是初次開啟，放入預設範例
+    if (Object.keys(allDays).length === 0) {
+      allDays[activeDateStr] = [
+        '心(ㄒㄧㄣ)情(ㄑㄧㄥˊ)小(ㄒㄧㄠˇ)語(ㄩˇ)。',
+        '國(ㄍㄨㄛˊ)語(ㄩˇ)習(ㄒㄧˊ)作(ㄗㄨㄛˋ) p20-p22'
+      ];
+      localStorage.setItem(WEEKLY_KEY, JSON.stringify(allDays));
     }
 
-    function createDateColHtml() {
-      const rocYear = document.getElementById('rocYearInput').value.trim();
-      const month = document.getElementById('monthInput').value.trim();
-      const date = document.getElementById('dayInput').value.trim();
-      const weekday = document.getElementById('weekdayInput').value;
+    function formatDateKey(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
 
-      return `
-        <div class="date-col">
-          <div class="date-vertical">
-            <span class="date-num">${rocYear}</span>
-            <span>年</span>
-            <span class="date-num">${month}</span>
-            <span>月</span>
-            <span class="date-num">${date}</span>
-            <span>日</span>
-            <span>星</span>
-            <span>期</span>
-            <span>${weekday}</span>
-          </div>
-        </div>
-      `;
+    function parseDateKey(str) {
+      const [y, m, d] = str.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function getMonday(d) {
+      const copy = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+      const day = copy.getDay();
+      const diff = (day === 0 ? -6 : 1 - day);
+      copy.setDate(copy.getDate() + diff);
+      return copy;
+    }
+
+    function getWeekDates() {
+      const list = [];
+      for (let i = 0; i < 5; i++) {
+        const d = new Date(mondayDate.getFullYear(), mondayDate.getMonth(), mondayDate.getDate() + i);
+        list.push(d);
+      }
+      return list;
+    }
+
+    function initApp() {
+      document.getElementById('weekRefDate').value = activeDateStr;
+      updateViewModeButtons();
+      renderTags();
+      renderAll();
+    }
+
+    function setViewMode(mode) {
+      viewMode = mode;
+      updateViewModeButtons();
+      renderBoard();
+    }
+
+    function updateViewModeButtons() {
+      const wBtn = document.getElementById('viewModeWeek');
+      const dBtn = document.getElementById('viewModeDay');
+      if (viewMode === 'week') {
+        wBtn.classList.add('btn-primary');
+        dBtn.classList.remove('btn-primary');
+      } else {
+        dBtn.classList.add('btn-primary');
+        wBtn.classList.remove('btn-primary');
+      }
+    }
+
+    function shiftWeek(delta) {
+      mondayDate.setDate(mondayDate.getDate() + delta * 7);
+      const monKey = formatDateKey(mondayDate);
+      activeDateStr = monKey;
+      document.getElementById('weekRefDate').value = monKey;
+      renderAll();
+    }
+
+    function onPickWeekDate() {
+      const val = document.getElementById('weekRefDate').value;
+      if (!val) return;
+      const picked = parseDateKey(val);
+      mondayDate = getMonday(picked);
+      activeDateStr = val;
+      renderAll();
+    }
+
+    function selectDay(dateKey) {
+      activeDateStr = dateKey;
+      renderAll();
+    }
+
+    function getDayItems(dateKey) {
+      if (!allDays[dateKey]) allDays[dateKey] = [];
+      return allDays[dateKey];
+    }
+
+    function saveAllDays() {
+      localStorage.setItem(WEEKLY_KEY, JSON.stringify(allDays));
+    }
+
+    function renderWeekHeader() {
+      const dates = getWeekDates();
+      const first = dates[0];
+      const last = dates[4];
+      const rocY = first.getFullYear() - 1911;
+      document.getElementById('weekRangeLabel').textContent =
+        `${rocY}年 ${first.getMonth()+1}/${first.getDate()}～${last.getMonth()+1}/${last.getDate()}`;
+
+      const tabs = document.getElementById('dayTabs');
+      tabs.innerHTML = '';
+      dates.forEach((d, idx) => {
+        const key = formatDateKey(d);
+        const btn = document.createElement('button');
+        btn.className = 'day-tab' + (key === activeDateStr ? ' active' : '');
+        btn.textContent = `週${WEEKDAY_NAMES[idx]}`;
+        btn.onclick = () => selectDay(key);
+        tabs.appendChild(btn);
+      });
+
+      const activeD = parseDateKey(activeDateStr);
+      const dayChars = ['日', '一', '二', '三', '四', '五', '六'];
+      document.getElementById('editingDayLabel').textContent =
+        `正在編輯：${activeD.getFullYear() - 1911}年 ${activeD.getMonth()+1}月${activeD.getDate()}日（星期${dayChars[activeD.getDay()]}）`;
     }
 
     function escapeHtml(str) {
@@ -598,7 +794,7 @@
       return `<span class="bpmf"><span class="bpmf-col">${mainChars}</span>${tone ? `<span class="bpmf-tone">${tone}</span>` : ''}</span>`;
     }
 
-    function getLineTokenArray(raw, rowIdx) {
+    function getLineTokenArray(raw, dateKey, rowIdx) {
       const text = raw.trim().replace(/^\d+[\.、．]\s*/, '');
       const tokenRegex = /([\u4e00-\u9fff])\s*[\(（]([ㄅ-ㄩˊˇˋ˙]+)[\)）]|([pP]\.?)\s*(\d+)\s*[-–~～]\s*([pP]\.?)?\s*(\d+)|([pP]\.?)\s*(\d+)|(\d{1,3})|([^\s])/g;
 
@@ -608,9 +804,9 @@
 
       while ((match = tokenRegex.exec(text)) !== null) {
         if (match[1] && match[2]) {
-          const key = `${rowIdx}-${charCounter}`;
+          const key = `${dateKey}-${rowIdx}-${charCounter}`;
           const mode = charModes[key] || 'both';
-          tokens.push(`<div class="cell-slot"><div class="char-unit" data-key="${key}" data-mode="${mode}" title="點按切換：國字＋注音 / 純國字 / 純注音" onclick="cycleMode(this, '${key}')">
+          tokens.push(`<div class="cell-slot"><div class="char-unit" data-key="${key}" data-mode="${mode}" title="點按切換：國字＋注音 / 純國字 / 純注音" onclick="event.stopPropagation(); cycleMode(this, '${key}')">
             <span class="hanzi">${escapeHtml(match[1])}</span>
             ${createBpmfHtml(match[2])}
           </div></div>`);
@@ -641,14 +837,160 @@
       localStorage.setItem(MODE_KEY, JSON.stringify(charModes));
     }
 
+    function buildSingleDayBoardHtml(d, dateKey) {
+      const rocYear = d.getFullYear() - 1911;
+      const month = d.getMonth() + 1;
+      const date = d.getDate();
+      const dayChars = ['日', '一', '二', '三', '四', '五', '六'];
+      const weekday = dayChars[d.getDay()];
+
+      const dateCol = `
+        <div class="date-col">
+          <div class="date-vertical">
+            <span class="date-num">${rocYear}</span>
+            <span>年</span>
+            <span class="date-num">${month}</span>
+            <span>月</span>
+            <span class="date-num">${date}</span>
+            <span>日</span>
+            <span>星</span>
+            <span>期</span>
+            <span>${weekday}</span>
+          </div>
+        </div>
+      `;
+
+      const dayItems = getDayItems(dateKey);
+      const columns = [];
+      dayItems.forEach((text, i) => {
+        const tokens = getLineTokenArray(text, dateKey, i);
+        if (tokens.length === 0) {
+          columns.push({ num: `${i + 1}.`, tokens: [] });
+          return;
+        }
+        for (let start = 0; start < tokens.length; start += MAX_CELLS_PER_COL) {
+          columns.push({
+            num: start === 0 ? `${i + 1}.` : '',
+            tokens: tokens.slice(start, start + MAX_CELLS_PER_COL)
+          });
+        }
+      });
+      while (columns.length < TOTAL_COLS) {
+        columns.push({ num: '', tokens: [] });
+      }
+
+      const colsHtml = columns.map(c => `
+        <div class="entry-col">
+          <div class="entry-num">${c.num}</div>
+          <div class="entry-chars">${c.tokens.join('')}</div>
+        </div>
+      `).join('');
+
+      return `<div class="board-content">${dateCol}${colsHtml}</div>`;
+    }
+
+    function renderBoard() {
+      const container = document.getElementById('boardContent');
+      const dates = getWeekDates();
+
+      if (viewMode === 'day') {
+        const d = parseDateKey(activeDateStr);
+        container.innerHTML = buildSingleDayBoardHtml(d, activeDateStr);
+        container.style.display = 'flex';
+        return;
+      }
+
+      // 整週檢視：左欄（週四、週五），右欄（週一、週二、週三）
+      container.style.display = 'block';
+      const rightDays = [dates[0], dates[1], dates[2]]; // 一二三
+      const leftDays = [dates[3], dates[4]];            // 四五
+
+      const renderCard = (d, label) => {
+        const key = formatDateKey(d);
+        const isActive = key === activeDateStr ? ' active' : '';
+        return `
+          <div class="day-card${isActive}" onclick="selectDay('${key}')">
+            <div class="day-card-header">
+              <span>星期${label}（${d.getMonth()+1}/${d.getDate()}）</span>
+              <span>${key === activeDateStr ? '● 編輯中' : '點此編輯'}</span>
+            </div>
+            ${buildSingleDayBoardHtml(d, key)}
+          </div>
+        `;
+      };
+
+      container.innerHTML = `
+        <div class="week-grid">
+          <div class="week-side">
+            ${leftDays.map((d, i) => renderCard(d, ['四', '五'][i])).join('')}
+          </div>
+          <div class="week-side">
+            ${rightDays.map((d, i) => renderCard(d, ['一', '二', '三'][i])).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderList() {
+      const list = document.getElementById('itemList');
+      list.innerHTML = '';
+      const dayItems = getDayItems(activeDateStr);
+      dayItems.forEach((text, i) => {
+        const row = document.createElement('div');
+        row.className = 'list-item';
+        const idx = document.createElement('span');
+        idx.className = 'idx';
+        idx.textContent = `${i + 1}.`;
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.value = text;
+        input.oninput = (e) => {
+          dayItems[i] = e.target.value;
+          saveAllDays();
+          renderBoard();
+        };
+        const del = document.createElement('button');
+        del.className = 'del-btn';
+        del.textContent = '×';
+        del.onclick = () => {
+          dayItems.splice(i, 1);
+          saveAllDays();
+          renderAll();
+        };
+        row.appendChild(idx);
+        row.appendChild(input);
+        row.appendChild(del);
+        list.appendChild(row);
+      });
+    }
+
+    function renderAll() {
+      renderWeekHeader();
+      renderBoard();
+      renderList();
+    }
+
+    function addItem() {
+      const input = document.getElementById('newItemInput');
+      const val = input.value.trim();
+      if (!val) return;
+      getDayItems(activeDateStr).push(val);
+      input.value = '';
+      saveAllDays();
+      renderAll();
+    }
+
+    function appendText(str) {
+      const input = document.getElementById('newItemInput');
+      input.value += str;
+      input.focus();
+    }
+
     function insertPageRange() {
       const s = document.getElementById('pageStart').value.trim();
       const e = document.getElementById('pageEnd').value.trim();
       if (!s && !e) return;
-      let text = '';
-      if (s && e) text = `p${s}-p${e}`;
-      else text = `p${s || e}`;
-      appendText(text);
+      appendText(s && e ? `p${s}-p${e}` : `p${s || e}`);
       document.getElementById('pageStart').value = '';
       document.getElementById('pageEnd').value = '';
     }
@@ -659,22 +1001,18 @@
       customTags.forEach((tag, idx) => {
         const chip = document.createElement('span');
         chip.className = 'tag-chip';
-
         const useBtn = document.createElement('button');
         useBtn.className = 'tag-use';
         useBtn.textContent = tag.label;
         useBtn.onclick = () => appendText(tag.value);
-
         const delBtn = document.createElement('button');
         delBtn.className = 'tag-del';
         delBtn.textContent = '×';
-        delBtn.title = '移除此常用詞';
         delBtn.onclick = () => {
           customTags.splice(idx, 1);
           localStorage.setItem(TAGS_KEY, JSON.stringify(customTags));
           renderTags();
         };
-
         chip.appendChild(useBtn);
         chip.appendChild(delBtn);
         container.appendChild(chip);
@@ -692,102 +1030,11 @@
       renderTags();
     }
 
-    function saveAndRender() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-      renderBoard();
-      renderList();
-    }
-
-    const MAX_CELLS_PER_COL = 7;
-    const TOTAL_COLS = 6;
-
-    function renderBoard() {
-      const board = document.getElementById('boardContent');
-      board.innerHTML = createDateColHtml();
-
-      const columns = [];
-      items.forEach((text, i) => {
-        const tokens = getLineTokenArray(text, i);
-        if (tokens.length === 0) {
-          columns.push({ num: `${i + 1}.`, tokens: [] });
-          return;
-        }
-        for (let start = 0; start < tokens.length; start += MAX_CELLS_PER_COL) {
-          columns.push({
-            num: start === 0 ? `${i + 1}.` : '',
-            tokens: tokens.slice(start, start + MAX_CELLS_PER_COL)
-          });
-        }
-      });
-
-      // 固定顯示共 6 行（不足 6 行補空白欄）
-      while (columns.length < TOTAL_COLS) {
-        columns.push({ num: '', tokens: [] });
-      }
-
-      columns.forEach((c) => {
-        const col = document.createElement('div');
-        col.className = 'entry-col';
-        col.innerHTML = `
-          <div class="entry-num">${c.num}</div>
-          <div class="entry-chars">${c.tokens.join('')}</div>
-        `;
-        board.appendChild(col);
-      });
-    }
-
-    function renderList() {
-      const list = document.getElementById('itemList');
-      list.innerHTML = '';
-      items.forEach((text, i) => {
-        const row = document.createElement('div');
-        row.className = 'list-item';
-        const idx = document.createElement('span');
-        idx.className = 'idx';
-        idx.textContent = `${i + 1}.`;
-        const input = document.createElement('input');
-        input.type = 'text';
-        input.value = text;
-        input.oninput = (e) => {
-          items[i] = e.target.value;
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-          renderBoard();
-        };
-        const del = document.createElement('button');
-        del.className = 'del-btn';
-        del.textContent = '×';
-        del.onclick = () => {
-          items.splice(i, 1);
-          saveAndRender();
-        };
-        row.appendChild(idx);
-        row.appendChild(input);
-        row.appendChild(del);
-        list.appendChild(row);
-      });
-    }
-
-    function addItem() {
-      const input = document.getElementById('newItemInput');
-      const val = input.value.trim();
-      if (!val) return;
-      items.push(val);
-      input.value = '';
-      saveAndRender();
-    }
-
-    function appendText(str) {
-      const input = document.getElementById('newItemInput');
-      input.value += str;
-      input.focus();
-    }
-
     function clearAll() {
-      if (confirm('確定要清空所有聯絡事項嗎？')) {
-        items = [];
-        charModes = {};
-        localStorage.removeItem(MODE_KEY);
-        saveAndRender();
+      if (confirm('確定要清空當日的聯絡事項嗎？')) {
+        allDays[activeDateStr] = [];
+        saveAllDays();
+        renderAll();
       }
     }
 
@@ -796,9 +1043,7 @@
     function updateSize() { document.documentElement.style.setProperty('--font-size', `${document.getElementById('fontSizeRange').value}px`); }
     function updateHeight() { document.documentElement.style.setProperty('--board-min-height', `${document.getElementById('heightRange').value}px`); }
 
-    initDatePicker();
-    renderTags();
-    saveAndRender();
+    initApp();
   </script>
 </body>
 </html>
