@@ -1,1 +1,616 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>國小低年級直式聯絡簿</title>
+  <style>
+    :root {
+      --bg-color: #2c3e35;        /* 黑板綠底色 */
+      --panel-bg: #223029;
+      --text-color: #f7f5eb;      /* 粉筆米白色 */
+      --accent-color: #ffd166;    /* 題號與重點黃 */
+      --line-color: rgba(247, 245, 235, 0.22);
+      --ui-bg: #ffffff;
+      --ui-text: #1f2937;
+      --ui-border: #d1d5db;
+      --font-size: 36px;
+      --board-min-height: 440px;
+    }
 
+    body.theme-white {
+      --bg-color: #fffdf7;
+      --panel-bg: #f3f0e6;
+      --text-color: #1f2937;
+      --accent-color: #d9480f;
+      --line-color: rgba(31, 41, 55, 0.16);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "DFKai-SB", "BiauKai", "標楷體", "Noto Serif TC", "PingFang TC", serif;
+      background-color: #f3f4f6;
+      color: #111827;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    /* 頂部控制列 */
+    .toolbar {
+      background: var(--ui-bg);
+      border-bottom: 1px solid var(--ui-border);
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif;
+    }
+
+    .toolbar-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .toolbar h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      color: #1f2937;
+    }
+
+    .btn {
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--ui-border);
+      background: #fff;
+      color: #1f2937;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .btn:hover {
+      background: #f3f4f6;
+    }
+
+    .btn-primary {
+      background: #2563eb;
+      color: #fff;
+      border-color: #2563eb;
+    }
+
+    .btn-primary:hover {
+      background: #1d4ed8;
+    }
+
+    .slider-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: #374151;
+    }
+
+    /* 主版面 */
+    .main-container {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 16px;
+      padding: 16px;
+      max-width: 1440px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 960px) {
+      .main-container {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* 黑板 / 聯絡簿展示區 */
+    .board-wrapper {
+      background: var(--bg-color);
+      color: var(--text-color);
+      border-radius: 16px;
+      padding: 24px 28px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+      border: 10px solid #6b4f35;
+      display: flex;
+      flex-direction: column;
+      min-height: 580px;
+      position: relative;
+      overflow-x: auto;
+    }
+
+    body.theme-white .board-wrapper {
+      border-color: #cbd5e1;
+    }
+
+    body.fullscreen-mode .toolbar,
+    body.fullscreen-mode .editor-panel {
+      display: none;
+    }
+
+    body.fullscreen-mode .main-container {
+      max-width: 100%;
+      padding: 0;
+      grid-template-columns: 1fr;
+    }
+
+    body.fullscreen-mode .board-wrapper {
+      border-radius: 0;
+      min-height: 100vh;
+      border-width: 8px;
+    }
+
+    .exit-fs-btn {
+      display: none;
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      z-index: 100;
+      opacity: 0.7;
+    }
+
+    body.fullscreen-mode .exit-fs-btn {
+      display: block;
+    }
+
+    .exit-fs-btn:hover {
+      opacity: 1;
+    }
+
+    /* 日期標題 */
+    .board-header {
+      text-align: center;
+      padding-bottom: 14px;
+      border-bottom: 2px solid var(--line-color);
+      margin-bottom: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: center;
+      gap: 14px;
+    }
+
+    .board-date {
+      font-size: calc(var(--font-size) * 0.9);
+      font-weight: 700;
+      letter-spacing: 2px;
+    }
+
+    .board-weekday {
+      font-size: calc(var(--font-size) * 0.65);
+      color: var(--accent-color);
+    }
+
+    /* 直書內容區：由右至左排列各條事項 */
+    .board-content {
+      flex: 1;
+      display: flex;
+      flex-direction: row-reverse;
+      justify-content: flex-start;
+      align-items: flex-start;
+      gap: 28px;
+      overflow-x: auto;
+      padding: 10px 6px;
+      min-height: var(--board-min-height);
+    }
+
+    .entry-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      border-left: 1px dashed var(--line-color);
+      padding-left: 20px;
+      min-height: var(--board-min-height);
+    }
+
+    .entry-col:last-child {
+      border-left: none;
+    }
+
+    .entry-num {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: calc(var(--font-size) * 0.78);
+      font-weight: 700;
+      color: var(--accent-color);
+      border-bottom: 2px solid var(--accent-color);
+      padding-bottom: 4px;
+      margin-bottom: 14px;
+      line-height: 1;
+    }
+
+    .entry-text {
+      writing-mode: vertical-rl;
+      text-orientation: upright;
+      font-size: var(--font-size);
+      line-height: 1.65;
+      letter-spacing: 0.12em;
+      max-height: var(--board-min-height);
+    }
+
+    /* 解決 p20-p22 / 數字並排的縱中橫樣式 */
+    .tcy {
+      text-combine-upright: all;
+      -webkit-text-combine: horizontal;
+      -ms-text-combine-horizontal: all;
+      font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif;
+      font-size: 0.85em;
+      font-weight: 600;
+      letter-spacing: -0.04em;
+      display: inline-block;
+      line-height: 1.1;
+      margin: 2px 0;
+    }
+
+    .range-sep {
+      display: inline-block;
+      font-size: 0.85em;
+      line-height: 1;
+      margin: 3px 0;
+      color: var(--accent-color);
+    }
+
+    /* 直書國字 + 右側注音排版 */
+    ruby {
+      ruby-position: over;
+      -webkit-ruby-position: before;
+      ruby-align: center;
+    }
+
+    rt {
+      font-family: "BiauKai", "DFKai-SB", "Noto Sans TC", sans-serif;
+      font-size: 0.36em;
+      line-height: 1;
+      color: var(--text-color);
+      opacity: 0.92;
+      letter-spacing: 0;
+      text-orientation: upright;
+    }
+
+    /* 右側輸入面板 */
+    .editor-panel {
+      background: var(--ui-bg);
+      border: 1px solid var(--ui-border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif;
+      height: fit-content;
+    }
+
+    .editor-panel h2 {
+      margin: 0;
+      font-size: 16px;
+      color: #111827;
+    }
+
+    .hint-box {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+
+    .hint-box code {
+      background: #dbeafe;
+      padding: 1px 4px;
+      border-radius: 4px;
+      font-family: ui-monospace, monospace;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .input-row input {
+      flex: 1;
+      padding: 8px 10px;
+      border: 1px solid var(--ui-border);
+      border-radius: 6px;
+      font-size: 15px;
+    }
+
+    .quick-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .tag-btn {
+      padding: 4px 8px;
+      font-size: 12px;
+      border-radius: 999px;
+      border: 1px solid #d1d5db;
+      background: #f9fafb;
+      cursor: pointer;
+    }
+
+    .tag-btn:hover {
+      background: #e5e7eb;
+    }
+
+    .item-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 280px;
+      overflow-y: auto;
+    }
+
+    .list-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 6px;
+      padding: 6px 8px;
+    }
+
+    .list-item span.idx {
+      font-weight: 700;
+      color: #2563eb;
+      min-width: 20px;
+      font-size: 14px;
+    }
+
+    .list-item input {
+      flex: 1;
+      border: none;
+      background: transparent;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .del-btn {
+      border: none;
+      background: transparent;
+      color: #ef4444;
+      cursor: pointer;
+      font-size: 16px;
+      padding: 0 4px;
+    }
+  </style>
+</head>
+<body>
+
+  <button class="btn exit-fs-btn" onclick="toggleFullscreen()">✕ 結束全螢幕</button>
+
+  <header class="toolbar">
+    <div class="toolbar-group">
+      <h1>📘 國小低年級直式聯絡簿</h1>
+      <button class="btn" onclick="toggleTheme()">切換黑板／白底</button>
+      <button class="btn btn-primary" onclick="toggleFullscreen()">全螢幕投影</button>
+    </div>
+
+    <div class="toolbar-group">
+      <label class="slider-label">
+        字體
+        <input type="range" id="fontSizeRange" min="24" max="56" value="36" oninput="updateSize()" />
+      </label>
+      <label class="slider-label">
+        行高
+        <input type="range" id="heightRange" min="320" max="680" value="460" oninput="updateHeight()" />
+      </label>
+    </div>
+  </header>
+
+  <main class="main-container">
+    <!-- 左側：直式聯絡簿展示區 -->
+    <section class="board-wrapper">
+      <div class="board-header">
+        <div class="board-date" id="dateText"></div>
+        <div class="board-weekday" id="weekdayText"></div>
+      </div>
+      <div class="board-content" id="boardContent"></div>
+    </section>
+
+    <!-- 右側：輸入與編輯面板 -->
+    <aside class="editor-panel">
+      <h2>新增今日聯絡事項</h2>
+      <div class="hint-box">
+        • <b>頁碼自動並排</b>：直接打 <code>p20-p22</code> 或 <code>p.20-22</code> 即可。<br />
+        • <b>國字注音混打</b>：使用 <code>國字(注音)</code>，例如 <code>作(ㄗㄨㄛˋ)</code>。<br />
+        • <b>免打題號</b>：系統會自動編號，避免重複。
+      </div>
+
+      <div class="input-row">
+        <input type="text" id="newItemInput" placeholder="例如：國語習作 p20-p22" onkeydown="if(event.key==='Enter') addItem()" />
+        <button class="btn btn-primary" onclick="addItem()">新增</button>
+      </div>
+
+      <div class="quick-tags">
+        <button class="tag-btn" onclick="appendText('國(ㄍㄨㄛˊ)習(ㄒㄧˊ) ')">國習</button>
+        <button class="tag-btn" onclick="appendText('數(ㄕㄨˋ)作(ㄗㄨㄛˋ) ')">數作</button>
+        <button class="tag-btn" onclick="appendText('訂(ㄉㄧㄥˋ)正(ㄓㄥˋ) ')">訂正</button>
+        <button class="tag-btn" onclick="appendText('簽(ㄑㄧㄢ)名(ㄇㄧㄥˊ) ')">簽名</button>
+        <button class="tag-btn" onclick="appendText('p20-p22')">p20-p22</button>
+        <button class="tag-btn" onclick="appendText('帶水壺')">帶水壺</button>
+      </div>
+
+      <hr style="border:none;border-top:1px solid #e5e7eb;margin:4px 0;" />
+
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h2 style="font-size:15px;">目前條目（可直接修改）</h2>
+        <button class="btn" style="padding:2px 8px;font-size:12px;" onclick="clearAll()">清空</button>
+      </div>
+
+      <div class="item-list" id="itemList"></div>
+    </aside>
+  </main>
+
+  <script>
+    const STORAGE_KEY = 'contactbook_items_v1';
+    const DEFAULT_ITEMS = [
+      '心(ㄒㄧㄣ)情(ㄑㄧㄥˊ)小(ㄒㄧㄠˇ)語(ㄩˇ)。',
+      '國(ㄍㄨㄛˊ)語(ㄩˇ)習(ㄒㄧˊ)作(ㄗㄨㄛˋ) p20-p22'
+    ];
+
+    let items = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || DEFAULT_ITEMS;
+
+    function initDate() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = now.getMonth() + 1;
+      const d = now.getDate();
+      const days = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+      document.getElementById('dateText').textContent = `${y}年${m}月${d}日`;
+      document.getElementById('weekdayText').textContent = days[now.getDay()];
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    // 智慧格式化：自動處理重複題號、p20-p22 縱中橫、國字(注音) Ruby
+    function formatLine(raw) {
+      // 1. 移除開頭不小心多打的題號（如 "1. ", "2、"）
+      let text = raw.trim().replace(/^\d+[\.、．]\s*/, '');
+
+      // 2. 先轉義 HTML
+      let html = escapeHtml(text);
+
+      // 3. 將 國字(注音) 轉換成 <ruby> 標籤
+      html = html.replace(/([\u4e00-\u9fff])\s*[\(（]([ㄅ-ㄩˊˇˋ˙\s]+)[\)）]/g, '<ruby>$1<rt>$2</rt></ruby>');
+
+      // 4. 處理頁碼範圍 p20-p22 / p.20~p.22 / 20-22
+      html = html.replace(/([pP]\.?)\s*(\d+)\s*[-–~～]\s*([pP]\.?)?\s*(\d+)/g, (_, p1, n1, p2, n2) => {
+        const left = `p.${n1}`;
+        const right = p2 ? `p.${n2}` : n2;
+        return `<span class="tcy">${left}</span><span class="range-sep">｜</span><span class="tcy">${right}</span>`;
+      });
+
+      // 5. 處理單一頁碼 p20 或 p.20
+      html = html.replace(/([pP]\.?)\s*(\d+)/g, '<span class="tcy">p.$2</span>');
+
+      // 6. 處理剩餘的 1~3 位獨立數字，做縱中橫
+      html = html.replace(/(?<!\.)\b(\d{1,3})\b/g, '<span class="tcy">$1</span>');
+
+      return html;
+    }
+
+    function saveAndRender() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+      renderBoard();
+      renderList();
+    }
+
+    function renderBoard() {
+      const board = document.getElementById('boardContent');
+      board.innerHTML = '';
+
+      items.forEach((text, i) => {
+        const col = document.createElement('div');
+        col.className = 'entry-col';
+        col.innerHTML = `
+          <div class="entry-num">${i + 1}.</div>
+          <div class="entry-text">${formatLine(text)}</div>
+        `;
+        board.appendChild(col);
+      });
+    }
+
+    function renderList() {
+      const list = document.getElementById('itemList');
+      list.innerHTML = '';
+
+      items.forEach((text, i) => {
+        const row = document.createElement('div');
+        row.className = 'list-item';
+
+        const idx = document.createElement('span');
+        idx.className = 'idx';
+        idx.textContent = `${i + 1}.`;
+
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.value = text;
+        input.oninput = (e) => {
+          items[i] = e.target.value;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+          renderBoard();
+        };
+
+        const del = document.createElement('button');
+        del.className = 'del-btn';
+        del.textContent = '×';
+        del.title = '刪除';
+        del.onclick = () => {
+          items.splice(i, 1);
+          saveAndRender();
+        };
+
+        row.appendChild(idx);
+        row.appendChild(input);
+        row.appendChild(del);
+        list.appendChild(row);
+      });
+    }
+
+    function addItem() {
+      const input = document.getElementById('newItemInput');
+      const val = input.value.trim();
+      if (!val) return;
+      items.push(val);
+      input.value = '';
+      saveAndRender();
+    }
+
+    function appendText(str) {
+      const input = document.getElementById('newItemInput');
+      input.value += str;
+      input.focus();
+    }
+
+    function clearAll() {
+      if (confirm('確定要清空所有聯絡事項嗎？')) {
+        items = [];
+        saveAndRender();
+      }
+    }
+
+    function toggleTheme() {
+      document.body.classList.toggle('theme-white');
+    }
+
+    function toggleFullscreen() {
+      document.body.classList.toggle('fullscreen-mode');
+    }
+
+    function updateSize() {
+      const val = document.getElementById('fontSizeRange').value;
+      document.documentElement.style.setProperty('--font-size', `${val}px`);
+    }
+
+    function updateHeight() {
+      const val = document.getElementById('heightRange').value;
+      document.documentElement.style.setProperty('--board-min-height', `${val}px`);
+    }
+
+    initDate();
+    saveAndRender();
+  </script>
+</body>
+</html>
