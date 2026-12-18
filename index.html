@@ -151,7 +151,7 @@
       flex: 1;
     }
     body.maximize-mode .board-top-label {
-      font-size: calc(clamp(16px, 3.6vw, 44px) * var(--max-scale, 1));
+      font-size: clamp(16px, 3.2vw, 38px); /* 標題固定隨視窗縮放，不跟著 A+/A- 變大變小 */
       letter-spacing: clamp(2px, 0.7vw, 8px);
       padding-bottom: 0;
       white-space: nowrap;
@@ -201,7 +201,7 @@
       margin-bottom: 0;
       white-space: nowrap;     /* 強制「回家功課與攜帶物品」保持單行不換行 */
       text-align: left;
-      font-size: clamp(16px, 3.2vw, calc(var(--font-size) * 0.95));
+      font-size: clamp(16px, 3.2vw, 36px);
       letter-spacing: clamp(2px, 0.8vw, 10px);
       flex: 1 1 auto;
       min-width: 0;
