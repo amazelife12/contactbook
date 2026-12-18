@@ -16,7 +16,8 @@
       --ui-bg: #ffffff;
       --ui-border: #d1d5db;
       --font-size: 36px;
-      --board-min-height: 460px;
+      --board-height: 480px;
+      --board-min-height: 480px;
       --kai-font: "DFKai-SB", "BiauKai", "標楷體", "LXGW WenKai TC", serif;
     }
 
@@ -157,12 +158,12 @@
       flex: 1;
       display: flex;
       flex-direction: row-reverse;
-      justify-content: flex-start;
+      justify-content: center;
       align-items: flex-start;
-      gap: 24px;
+      gap: 0;
       overflow-x: auto;
-      padding: 6px;
-      min-height: var(--board-min-height);
+      padding: 10px 6px;
+      min-height: var(--board-height);
     }
 
     .date-col {
@@ -170,10 +171,10 @@
       flex-direction: column;
       align-items: center;
       border-left: 2px solid var(--line-color);
-      padding-left: 18px;
-      padding-top: 22px;
+      padding: 26px 14px 10px 14px;
       margin-left: 4px;
-      min-height: var(--board-min-height);
+      width: calc(var(--font-size) * 1.9);
+      height: var(--board-height);
       flex-shrink: 0;
     }
 
@@ -213,9 +214,9 @@
       flex-direction: column;
       align-items: center;
       border-left: 1px dashed var(--line-color);
-      padding-left: 20px;
-      padding-top: 22px; /* 留給上方不佔格的編號 */
-      min-height: var(--board-min-height);
+      padding: 26px 0 10px 0; /* 頂端固定空間放不佔格的編號 */
+      width: calc(var(--font-size) * 2.05); /* 每行固定寬度，不會因有字/有注音而變寬 */
+      height: var(--board-height);          /* 每行固定高度，線條長短一致 */
       flex-shrink: 0;
     }
     .entry-col:last-child { border-left: none; }
@@ -223,13 +224,14 @@
     .entry-num {
       position: absolute;
       top: 0;
-      left: 50%;
-      transform: translateX(calc(-50% - 10px));
+      left: 0;
+      right: 0;
+      text-align: center;
       font-family: system-ui, -apple-system, sans-serif;
-      font-size: calc(var(--font-size) * 0.48);
+      font-size: calc(var(--font-size) * 0.5);
       font-weight: 700;
       color: var(--text-color);
-      line-height: 1;
+      line-height: 1.2;
       white-space: nowrap;
     }
 
@@ -244,8 +246,9 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      min-height: calc(var(--font-size) * 1.25);
-      min-width: calc(var(--font-size) * 1.45);
+      width: 100%;
+      height: calc(var(--font-size) * 1.3);
+      overflow: hidden;
     }
 
     .char-unit {
@@ -686,8 +689,7 @@
       <div class="date-inputs" style="display:flex;align-items:center;gap:4px;font-size:13px;background:#f3f4f6;padding:3px 6px;border-radius:6px;">
         <span>檢視：</span>
         <button class="btn" id="viewModeDay" style="padding:3px 8px;font-size:12px;" onclick="setViewMode('day')">單日大畫面</button>
-        <button class="btn" id="viewModeList" style="padding:3px 8px;font-size:12px;" onclick="setViewMode('list')">整週查閱</button>
-        <button class="btn" id="viewModeWeek" style="padding:3px 8px;font-size:12px;" onclick="setViewMode('week')">雙頁跨頁</button>
+        <button class="btn" id="viewModeList" style="padding:3px 8px;font-size:12px;" onclick="setViewMode('list')">整週檢閱</button>
       </div>
       <button class="btn" onclick="toggleTheme()">切換黑板／白底</button>
       <button class="btn btn-primary" onclick="toggleFullscreen()">全螢幕投影</button>
@@ -789,7 +791,7 @@
     let allDays = JSON.parse(localStorage.getItem(WEEKLY_KEY) || '{}');
     let charModes = JSON.parse(localStorage.getItem(MODE_KEY) || '{}');
     let customTags = JSON.parse(localStorage.getItem(TAGS_KEY) || 'null') || DEFAULT_TAGS;
-    let viewMode = 'week'; // 'week' or 'day'
+    let viewMode = 'day'; // 'day' or 'list'
     let activeDateStr = formatDateKey(new Date());
     let mondayDate = getMonday(new Date());
 
@@ -823,22 +825,11 @@
     }
 
     function getWeekDates() {
-      // 依照學校實體聯絡簿跨頁排法：
-      // 每次顯示一組跨頁（共 4 格，右頁上下 2 格 + 左頁上下 2 格）
-      // 略過六、日，逢週五下面那一格固定留白
-      const slots = [];
-      let offset = 0;
-      while (slots.length < 4) {
-        const d = new Date(mondayDate.getFullYear(), mondayDate.getMonth(), mondayDate.getDate() + offset);
-        offset++;
-        const day = d.getDay();
-        if (day === 0 || day === 6) continue;
-        slots.push(d);
-        if (day === 5 && slots.length < 4) {
-          slots.push(null); // 逢週五，下方固定留白
-        }
+      const list = [];
+      for (let i = 0; i < 5; i++) {
+        list.push(new Date(mondayDate.getFullYear(), mondayDate.getMonth(), mondayDate.getDate() + i));
       }
-      return slots;
+      return list;
     }
 
     function initApp() {
@@ -858,36 +849,13 @@
     function updateViewModeButtons() {
       const dBtn = document.getElementById('viewModeDay');
       const lBtn = document.getElementById('viewModeList');
-      const wBtn = document.getElementById('viewModeWeek');
-      [dBtn, lBtn, wBtn].forEach(b => b.classList.remove('btn-primary'));
+      [dBtn, lBtn].forEach(b => b.classList.remove('btn-primary'));
       if (viewMode === 'day') dBtn.classList.add('btn-primary');
-      else if (viewMode === 'list') lBtn.classList.add('btn-primary');
-      else wBtn.classList.add('btn-primary');
+      else lBtn.classList.add('btn-primary');
     }
 
     function shiftWeek(delta) {
-      // 往前或往後翻一個跨頁（最多 4 個上課日/格子）
-      const d = new Date(mondayDate.getFullYear(), mondayDate.getMonth(), mondayDate.getDate());
-      if (delta > 0) {
-        let count = 0;
-        while (count < 4) {
-          d.setDate(d.getDate() + 1);
-          const w = d.getDay();
-          if (w === 0 || w === 6) continue;
-          count++;
-          if (w === 5 && count < 4) count++; // 週五後面的留白算 1 格
-        }
-      } else {
-        let count = 0;
-        while (count < 4) {
-          d.setDate(d.getDate() - 1);
-          const w = d.getDay();
-          if (w === 0 || w === 6) continue;
-          if (w === 5 && count < 3) count++; // 週五後面的留白算 1 格
-          count++;
-        }
-      }
-      mondayDate = d;
+      mondayDate.setDate(mondayDate.getDate() + delta * 7);
       const key = formatDateKey(mondayDate);
       activeDateStr = key;
       document.getElementById('weekRefDate').value = key;
@@ -924,7 +892,7 @@
       const last = realDates[realDates.length - 1];
       const rocY = first.getFullYear() - 1911;
       document.getElementById('weekRangeLabel').textContent =
-        `${rocY}年 ${first.getMonth()+1}/${first.getDate()}～${last.getMonth()+1}/${last.getDate()}（每頁上下2天）`;
+        `${rocY}年 ${first.getMonth()+1}/${first.getDate()}～${last.getMonth()+1}/${last.getDate()}`;
 
       const tabs = document.getElementById('dayTabs');
       tabs.innerHTML = '';
@@ -1089,51 +1057,6 @@
         return;
       }
 
-      // 依照學校實體聯絡簿跨頁排法：
-      // 右頁（上：第1格、下：第2格），左頁（上：第3格、下：第4格）
-      // 例如第1週右頁為 週一(上)、週二(下)；左頁為 週三(上)、週四(下)
-      // 下一跨頁右頁為 週五(上)、空白(下)；左頁為 週一(上)、週二(下)
-      container.style.display = 'block';
-      const rightPage = [dates[0], dates[1]];
-      const leftPage = [dates[2], dates[3]];
-
-      const renderCard = (d) => {
-        if (!d) {
-          return `
-            <div class="day-card blank-card">
-              <div class="blank-card-label">空白</div>
-            </div>
-          `;
-        }
-        const key = formatDateKey(d);
-        const isActive = key === activeDateStr ? ' active' : '';
-        const label = DAY_CHARS[d.getDay()];
-        return `
-          <div class="day-card${isActive}" onclick="selectDay('${key}')">
-            <div class="day-card-header">
-              <span>星期${label}（${d.getMonth()+1}/${d.getDate()}）</span>
-              <span>${key === activeDateStr ? '● 編輯中' : '點此編輯'}</span>
-            </div>
-            ${buildSingleDayBoardHtml(d, key)}
-          </div>
-        `;
-      };
-
-      const renderPage = (title, pair) => `
-        <div class="week-page">
-          <div class="week-page-title">${title}</div>
-          <div class="week-side">
-            ${pair.map(d => renderCard(d)).join('')}
-          </div>
-        </div>
-      `;
-
-      container.innerHTML = `
-        <div class="week-grid">
-          ${renderPage('左頁（上／下）', leftPage)}
-          ${renderPage('右頁（上／下）', rightPage)}
-        </div>
-      `;
     }
 
     function renderList() {
@@ -1246,7 +1169,8 @@
     function toggleTheme() { document.body.classList.toggle('theme-white'); }
     function toggleFullscreen() { document.body.classList.toggle('fullscreen-mode'); }
     function updateSize() { document.documentElement.style.setProperty('--font-size', `${document.getElementById('fontSizeRange').value}px`); }
-    function updateHeight() { document.documentElement.style.setProperty('--board-min-height', `${document.getElementById('heightRange').value}px`); }
+    function updateHeight() { document.documentElement.style.setProperty('--board-height', `${document.getElementById('heightRange').value}px`);
+      document.documentElement.style.setProperty('--board-min-height', `${document.getElementById('heightRange').value}px`); }
     function updateCellsPerCol() {
       const val = parseInt(document.getElementById('cellsPerColInput').value, 10);
       if (!isNaN(val) && val >= 3 && val <= 15) {
