@@ -285,9 +285,11 @@
     }
 
     .bpmf {
+      position: relative;
       display: inline-flex;
       flex-direction: row;
       align-items: center;
+      justify-content: center;
       font-family: var(--kai-font);
       font-size: calc(var(--font-size) * 0.34);
       line-height: 1.02;
@@ -302,10 +304,16 @@
     }
 
     .bpmf-tone {
+      position: absolute;
+      left: 100%;            /* 聲調符號浮動在注音右側，不會把二、三、四聲的注音主體向左擠偏 */
+      top: 50%;
+      transform: translateY(-50%);
       margin-left: 1px;
       font-size: 1.1em;
       line-height: 1;
-      align-self: center;
+      width: 0.7em;
+      text-align: center;
+      white-space: nowrap;
     }
 
     .char-unit[data-mode="hanzi"] .bpmf { display: none; }
@@ -1071,7 +1079,7 @@
         if (tones.includes(ch)) tone += ch;
         else mainChars += `<span>${ch}</span>`;
       }
-      return `<span class="bpmf"><span class="bpmf-col">${mainChars}</span>${tone ? `<span class="bpmf-tone">${tone}</span>` : ''}</span>`;
+      return `<span class="bpmf"><span class="bpmf-col">${mainChars}</span><span class="bpmf-tone">${tone}</span></span>`;
     }
 
 
