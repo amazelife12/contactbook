@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>晨間雙畫面控制台（聯絡簿＋加分板）</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif;
+      background: #1f2937;
+      color: #f9fafb;
+      overflow: hidden;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 12px;
+      background: #111827;
+      border-bottom: 1px solid #374151;
+      flex-shrink: 0;
+      z-index: 20;
+    }
+
+    .topbar-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .brand {
+      font-weight: 700;
+      font-size: 14px;
+      color: #fcd34d;
+      margin-right: 4px;
+    }
+
+    .btn {
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid #4b5563;
+      background: #1f2937;
+      color: #f3f4f6;
+      font-size: 12.5px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .btn:hover { background: #374151; }
+    .btn.active {
+      background: #2563eb;
+      border-color: #3b82f6;
+      color: #fff;
+      font-weight: 700;
+    }
+
+    .clock-badge {
+      font-variant-numeric: tabular-nums;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: #1f2937;
+      border: 1px solid #374151;
+      color: #e5e7eb;
+    }
+    .clock-badge.in-schedule {
+      background: #064e3b;
+      border-color: #10b981;
+      color: #a7f3d0;
+    }
+
+    .workspace {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      width: 100%;
+      background: #111827;
+    }
+
+    .pane {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      height: 100%;
+      position: relative;
+      background: #fff;
+    }
+
+    .pane iframe {
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: #fff;
+    }
+
+    .divider {
+      width: 6px;
+      background: #374151;
+      cursor: col-resize;
+      flex-shrink: 0;
+      transition: background 0.15s;
+    }
+    .divider:hover, .divider.dragging {
+      background: #3b82f6;
+    }
+
+    .hide { display: none !important; }
+
+    /* 設定視窗 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+    .modal-backdrop.show { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 500px;
+      background: #ffffff;
+      color: #111827;
+      border-radius: 14px;
+      padding: 18px 20px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal h2 {
+      margin: 0;
+      font-size: 16.5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 13px;
+    }
+    .field label {
+      font-weight: 700;
+      color: #374151;
+    }
+    .field input[type="url"],
+    .field input[type="text"],
+    .field input[type="time"],
+    .field select {
+      padding: 7px 10px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 13.5px;
+      width: 100%;
+    }
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #1f2937;
+    }
+    .hint {
+      font-size: 12px;
+      color: #6b7280;
+      line-height: 1.5;
+      background: #f3f4f6;
+      padding: 8px 10px;
+      border-radius: 8px;
+    }
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .m-btn {
+      padding: 7px 14px;
+      border-radius: 8px;
+      border: 1px solid #d1d5db;
+      background: #f9fafb;
+      color: #111827;
+      font-size: 13.5px;
+      cursor: pointer;
+    }
+    .m-btn.primary {
+      background: #2563eb;
+      border-color: #2563eb;
+      color: #fff;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="topbar-group">
+        <span class="brand">晨間雙畫面控制台</span>
+        <button class="btn" id="modeSplit" onclick="setMode('split', true)">雙畫面</button>
+        <button class="btn" id="modeBook" onclick="setMode('book', true)">只看聯絡簿</button>
+        <button class="btn" id="modeAward" onclick="setMode('award', true)">只看加分板</button>
+        <button class="btn" onclick="swapSides()" title="對調左右畫面">⇄ 左右對調</button>
+      </div>
+
+      <div class="topbar-group">
+        <span class="clock-badge" id="clockBadge">--:--</span>
+        <button class="btn" onclick="openSettings()">⚙️ 設定網址與時間</button>
+        <button class="btn" onclick="toggleFullscreen()">全螢幕</button>
+      </div>
+    </header>
+
+    <main class="workspace" id="workspace">
+      <section class="pane" id="paneLeft">
+        <iframe id="iframeLeft" allow="clipboard-read; clipboard-write; fullscreen"></iframe>
+      </section>
+      <div class="divider" id="divider" title="左右拖曳調整寬度比例"></div>
+      <section class="pane" id="paneRight">
+        <iframe id="iframeRight" allow="clipboard-read; clipboard-write; fullscreen"></iframe>
+      </section>
+    </main>
+  </div>
+
+  <!-- 設定視窗 -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal">
+      <h2>
+        <span>⚙️ 設定網址與晨間排程</span>
+        <button class="m-btn" style="padding:2px 8px;" onclick="closeSettings()">×</button>
+      </h2>
+
+      <div class="field">
+        <label>聯絡簿網址</label>
+        <input type="text" id="cfgBookUrl" placeholder="例如：./index.html 或完整 GitHub Pages 網址" />
+      </div>
+
+      <div class="field">
+        <label>加分板網址</label>
+        <input type="text" id="cfgAwardUrl" placeholder="https://amazelife12.github.io/Ntps-classaward-A/" />
+      </div>
+
+      <div class="row-2">
+        <div class="field">
+          <label>預設左右配置</label>
+          <select id="cfgOrder">
+            <option value="book-award">聯絡簿在左 ／ 加分板在右</option>
+            <option value="award-book">加分板在左 ／ 聯絡簿在右</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>左側寬度比例（%）</label>
+          <select id="cfgRatio">
+            <option value="40">40% : 60%</option>
+            <option value="50">50% : 50%</option>
+            <option value="55">55% : 45%</option>
+            <option value="60">60% : 40%</option>
+            <option value="65">65% : 35%</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="toggle-row">
+        <input type="checkbox" id="cfgAutoEnabled" />
+        <label for="cfgAutoEnabled">啟用晨間自動切換時段</label>
+      </div>
+
+      <div class="row-2">
+        <div class="field">
+          <label>開始時間（顯示雙畫面）</label>
+          <input type="time" id="cfgStartTime" />
+        </div>
+        <div class="field">
+          <label>結束時間</label>
+          <input type="time" id="cfgEndTime" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label>非雙畫面時段自動切換為</label>
+        <select id="cfgOutsideMode">
+          <option value="book">只看聯絡簿</option>
+          <option value="award">只看加分板</option>
+          <option value="split">維持雙畫面</option>
+        </select>
+      </div>
+
+      <div class="hint">
+        • 設定會自動儲存在這台教室電腦的瀏覽器裡，各班互不干擾。<br />
+        • 若老師想手動切換「只看聯絡簿／只看加分板」，手動切換會優先維持到下一次時段變化。<br />
+        • 也支援直接用網址分享給別班：<code>morning.html?book=聯絡簿網址&award=加分板網址</code>
+      </div>
+
+      <div class="modal-actions">
+        <button class="m-btn" onclick="closeSettings()">取消</button>
+        <button class="m-btn primary" onclick="saveSettings()">儲存並套用</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'morning_console_config_v1';
+
+    const DEFAULT_CONFIG = {
+      bookUrl: './index.html',
+      awardUrl: 'https://amazelife12.github.io/Ntps-classaward-A/',
+      order: 'book-award', // 聯絡簿在左、加分板在右
+      leftRatio: 50,
+      autoEnabled: true,
+      startTime: '07:20',
+      endTime: '07:40',
+      outsideMode: 'book'
+    };
+
+    function loadConfig() {
+      let saved = {};
+      try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch (e) {}
+      const cfg = { ...DEFAULT_CONFIG, ...saved };
+
+      // 支援網址參數覆蓋，方便分享給其他班導師
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('book')) cfg.bookUrl = params.get('book');
+      if (params.get('award')) cfg.awardUrl = params.get('award');
+      if (params.get('order') === 'award-book' || params.get('order') === 'book-award') {
+        cfg.order = params.get('order');
+      }
+      if (params.get('start')) cfg.startTime = params.get('start');
+      if (params.get('end')) cfg.endTime = params.get('end');
+      return cfg;
+    }
+
+    let config = loadConfig();
+    let currentMode = 'split';
+    let manualOverrideBucket = null; // 記錄使用者手動切換時的時段狀態，避免每分鐘被強制切回
+
+    function timeToMinutes(hhmm) {
+      const [h, m] = (hhmm || '00:00').split(':').map(Number);
+      return (h || 0) * 60 + (m || 0);
+    }
+
+    function isInScheduleNow() {
+      if (!config.autoEnabled) return false;
+      const now = new Date();
+      const cur = now.getHours() * 60 + now.getMinutes();
+      const start = timeToMinutes(config.startTime);
+      const end = timeToMinutes(config.endTime);
+      if (start <= end) return cur >= start && cur < end;
+      return cur >= start || cur < end;
+    }
+
+    function applyUrlsAndOrder() {
+      const leftFrame = document.getElementById('iframeLeft');
+      const rightFrame = document.getElementById('iframeRight');
+      const leftUrl = config.order === 'book-award' ? config.bookUrl : config.awardUrl;
+      const rightUrl = config.order === 'book-award' ? config.awardUrl : config.bookUrl;
+
+      if (leftFrame.getAttribute('src') !== leftUrl) leftFrame.setAttribute('src', leftUrl);
+      if (rightFrame.getAttribute('src') !== rightUrl) rightFrame.setAttribute('src', rightUrl);
+    }
+
+    function applyLayout() {
+      const paneLeft = document.getElementById('paneLeft');
+      const paneRight = document.getElementById('paneRight');
+      const divider = document.getElementById('divider');
+
+      document.getElementById('modeSplit').classList.toggle('active', currentMode === 'split');
+      document.getElementById('modeBook').classList.toggle('active', currentMode === 'book');
+      document.getElementById('modeAward').classList.toggle('active', currentMode === 'award');
+
+      if (currentMode === 'split') {
+        paneLeft.classList.remove('hide');
+        paneRight.classList.remove('hide');
+        divider.classList.remove('hide');
+        paneLeft.style.flex = `0 0 ${config.leftRatio}%`;
+        paneRight.style.flex = '1 1 0';
+      } else {
+        divider.classList.add('hide');
+        const showBook = currentMode === 'book';
+        const leftIsBook = config.order === 'book-award';
+        const showLeft = (showBook && leftIsBook) || (!showBook && !leftIsBook);
+
+        if (showLeft) {
+          paneLeft.classList.remove('hide');
+          paneRight.classList.add('hide');
+          paneLeft.style.flex = '1 1 100%';
+        } else {
+          paneLeft.classList.add('hide');
+          paneRight.classList.remove('hide');
+          paneRight.style.flex = '1 1 100%';
+        }
+      }
+    }
+
+    function setMode(mode, isManual = false) {
+      currentMode = mode;
+      if (isManual) {
+        manualOverrideBucket = isInScheduleNow() ? 'in' : 'out';
+      }
+      applyLayout();
+    }
+
+    function swapSides() {
+      config.order = config.order === 'book-award' ? 'award-book' : 'book-award';
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+      applyUrlsAndOrder();
+      applyLayout();
+    }
+
+    function updateClockAndSchedule() {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      const badge = document.getElementById('clockBadge');
+      const inSched = isInScheduleNow();
+
+      if (config.autoEnabled) {
+        badge.textContent = `${hh}:${mm} · ${inSched ? '晨間雙畫面時段' : `排程 ${config.startTime}–${config.endTime}`}`;
+        badge.classList.toggle('in-schedule', inSched);
+
+        const bucket = inSched ? 'in' : 'out';
+        if (manualOverrideBucket !== bucket) {
+          manualOverrideBucket = null;
+          const targetMode = inSched ? 'split' : config.outsideMode;
+          if (currentMode !== targetMode) {
+            currentMode = targetMode;
+            applyLayout();
+          }
+        }
+      } else {
+        badge.textContent = `${hh}:${mm}`;
+        badge.classList.remove('in-schedule');
+      }
+    }
+
+    function openSettings() {
+      document.getElementById('cfgBookUrl').value = config.bookUrl;
+      document.getElementById('cfgAwardUrl').value = config.awardUrl;
+      document.getElementById('cfgOrder').value = config.order;
+      document.getElementById('cfgRatio').value = String(config.leftRatio);
+      document.getElementById('cfgAutoEnabled').checked = !!config.autoEnabled;
+      document.getElementById('cfgStartTime').value = config.startTime;
+      document.getElementById('cfgEndTime').value = config.endTime;
+      document.getElementById('cfgOutsideMode').value = config.outsideMode;
+      document.getElementById('settingsModal').classList.add('show');
+    }
+
+    function closeSettings() {
+      document.getElementById('settingsModal').classList.remove('show');
+    }
+
+    function saveSettings() {
+      config.bookUrl = document.getElementById('cfgBookUrl').value.trim() || DEFAULT_CONFIG.bookUrl;
+      config.awardUrl = document.getElementById('cfgAwardUrl').value.trim() || DEFAULT_CONFIG.awardUrl;
+      config.order = document.getElementById('cfgOrder').value;
+      config.leftRatio = parseInt(document.getElementById('cfgRatio').value, 10) || 50;
+      config.autoEnabled = document.getElementById('cfgAutoEnabled').checked;
+      config.startTime = document.getElementById('cfgStartTime').value || '07:20';
+      config.endTime = document.getElementById('cfgEndTime').value || '07:40';
+      config.outsideMode = document.getElementById('cfgOutsideMode').value;
+
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+      manualOverrideBucket = null;
+      applyUrlsAndOrder();
+      updateClockAndSchedule();
+      applyLayout();
+      closeSettings();
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.();
+      } else {
+        document.exitFullscreen?.();
+      }
+    }
+
+    // 拖曳調整左右寬度
+    const divider = document.getElementById('divider');
+    const workspace = document.getElementById('workspace');
+    let isDragging = false;
+
+    divider.addEventListener('mousedown', () => {
+      isDragging = true;
+      divider.classList.add('dragging');
+      document.querySelectorAll('iframe').forEach(f => f.style.pointerEvents = 'none');
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!isDragging || currentMode !== 'split') return;
+      const rect = workspace.getBoundingClientRect();
+      let pct = ((e.clientX - rect.left) / rect.width) * 100;
+      pct = Math.max(25, Math.min(75, pct));
+      config.leftRatio = Math.round(pct);
+      applyLayout();
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (!isDragging) return;
+      isDragging = false;
+      divider.classList.remove('dragging');
+      document.querySelectorAll('iframe').forEach(f => f.style.pointerEvents = 'auto');
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+    });
+
+    // 初始化
+    applyUrlsAndOrder();
+    if (config.autoEnabled) {
+      currentMode = isInScheduleNow() ? 'split' : config.outsideMode;
+    } else {
+      currentMode = 'split';
+    }
+    applyLayout();
+    updateClockAndSchedule();
+    setInterval(updateClockAndSchedule, 10000);
+  </script>
+</body>
+</html>
