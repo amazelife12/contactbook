@@ -151,8 +151,10 @@
       flex: 1;
     }
     body.maximize-mode .board-top-label {
-      font-size: calc(clamp(28px, 4.2vh, 54px) * var(--max-scale, 1));
-      padding-bottom: 10px;
+      font-size: calc(clamp(16px, 3.6vw, 44px) * var(--max-scale, 1));
+      letter-spacing: clamp(2px, 0.7vw, 8px);
+      padding-bottom: 0;
+      white-space: nowrap;
     }
     body.maximize-mode .date-col {
       width: 10%;
@@ -186,8 +188,10 @@
     .board-header-bar {
       position: relative;
       display: flex;
+      flex-wrap: nowrap;
       align-items: center;
-      justify-content: center;
+      justify-content: space-between;
+      gap: 10px;
       border-bottom: 2px solid var(--line-color);
       padding-bottom: 10px;
     }
@@ -195,15 +199,22 @@
       border-bottom: none;
       padding-bottom: 0;
       margin-bottom: 0;
+      white-space: nowrap;     /* 強制「回家功課與攜帶物品」保持單行不換行 */
+      text-align: left;
+      font-size: clamp(16px, 3.2vw, calc(var(--font-size) * 0.95));
+      letter-spacing: clamp(2px, 0.8vw, 10px);
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .board-header-actions {
-      position: absolute;
-      right: 0;
-      top: 50%;
-      transform: translateY(-50%);
+      position: static;        /* 改為一般彈性排版，不再絕對定位蓋到標題文字 */
+      transform: none;
       display: inline-flex;
       align-items: center;
       gap: 6px;
+      flex-shrink: 0;
     }
     .max-font-ctrl {
       display: none;
