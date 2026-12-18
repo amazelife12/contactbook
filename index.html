@@ -145,13 +145,14 @@
 
     .board-top-label {
       text-align: center;
-      font-size: calc(var(--font-size) * 0.55);
-      letter-spacing: 6px;
-      padding-bottom: 10px;
-      margin-bottom: 14px;
+      font-size: calc(var(--font-size) * 0.95);
+      font-weight: 700;
+      letter-spacing: 10px;
+      padding-bottom: 12px;
+      margin-bottom: 18px;
       border-bottom: 2px solid var(--line-color);
       color: var(--text-color);
-      opacity: 0.9;
+      opacity: 0.95;
     }
 
     .board-content {
@@ -795,12 +796,14 @@
       <div class="day-tabs" id="dayTabs"></div>
       <div id="editingDayLabel" style="font-size:13px;color:#2563eb;font-weight:700;"></div>
       <hr style="border:none;border-top:1px solid #e5e7eb;margin:2px 0;" />
-      <h2>新增當日聯絡事項</h2>
+      <h2>使用說明</h2>
       <div class="hint-box">
-        • <b>直接輸入國字</b>即可（系統預設顯示純國字，適合全校各年級）。<br />
-        • <b>英數並列</b>：使用 <code>[L10]</code>（或用下方「插入並列」），該段會<b>整組橫排在同一格</b>；<code>L10</code> 也會自動並列。
-        <br />• <b>一鍵切換注音</b>：直接<b>點按黑板上的國字</b>，即可直接循環切換「<b>純國字 → 國字＋注音 → 純注音</b>」（免手動輸入！只有破音字需要指定讀音時才加 <code>(注音)</code>）。
+        • <b>直接輸入國字即可</b>（預設純國字，全校各年級通用）。<br />
+        • <b>英數並列</b>：如 <code>L10</code> 會自動並列，或用 <code>[內容]</code> 指定同格橫排。<br />
+        • <b>切換注音</b>：點按黑板上的國字即可切換「純國字 → 國字＋注音 → 純注音」。
       </div>
+      <hr style="border:none;border-top:1px solid #e5e7eb;margin:2px 0;" />
+      <h2>新增當日聯絡事項</h2>
 
       <div class="input-row">
         <input type="text" id="newItemInput" placeholder="輸入作業內容..." onkeydown="if(event.key==='Enter') addItem()" />
