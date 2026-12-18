@@ -171,6 +171,7 @@
       align-items: center;
       border-left: 2px solid var(--line-color);
       padding-left: 18px;
+      padding-top: 22px;
       margin-left: 4px;
       min-height: var(--board-min-height);
       flex-shrink: 0;
@@ -207,26 +208,29 @@
     }
 
     .entry-col {
+      position: relative;
       display: flex;
       flex-direction: column;
       align-items: center;
       border-left: 1px dashed var(--line-color);
       padding-left: 20px;
+      padding-top: 22px; /* 留給上方不佔格的編號 */
       min-height: var(--board-min-height);
       flex-shrink: 0;
     }
     .entry-col:last-child { border-left: none; }
 
     .entry-num {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(calc(-50% - 10px));
       font-family: system-ui, -apple-system, sans-serif;
-      font-size: calc(var(--font-size) * 0.72);
+      font-size: calc(var(--font-size) * 0.48);
       font-weight: 700;
       color: var(--text-color);
-      border-bottom: none;
-      padding-bottom: 4px;
-      margin-bottom: 14px;
       line-height: 1;
-      min-height: calc(var(--font-size) * 0.72 + 4px);
+      white-space: nowrap;
     }
 
     .entry-chars {
@@ -610,6 +614,60 @@
       font-weight: 700;
     }
 
+
+    /* 整週查閱清單模式（週一～週五） */
+    .week-overview {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(160px, 1fr));
+      gap: 12px;
+      width: 100%;
+    }
+    @media (max-width: 1100px) {
+      .week-overview {
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      }
+    }
+    .overview-col {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1.5px solid var(--line-color);
+      border-radius: 10px;
+      padding: 12px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 260px;
+      font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif;
+    }
+    body.theme-white .overview-col {
+      background: rgba(0, 0, 0, 0.02);
+    }
+    .overview-col.active {
+      border-color: var(--accent-color);
+      box-shadow: 0 0 0 2px rgba(255, 209, 102, 0.35);
+    }
+    .overview-date {
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--accent-color);
+      border-bottom: 1px dashed var(--line-color);
+      padding-bottom: 6px;
+      text-align: center;
+    }
+    .overview-items {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--text-color);
+    }
+    .overview-empty {
+      font-size: 13px;
+      opacity: 0.5;
+      text-align: center;
+      margin-top: 24px;
+    }
+
   </style>
 </head>
 <body>
@@ -627,8 +685,9 @@
       </div>
       <div class="date-inputs" style="display:flex;align-items:center;gap:4px;font-size:13px;background:#f3f4f6;padding:3px 6px;border-radius:6px;">
         <span>檢視：</span>
-        <button class="btn" id="viewModeWeek" style="padding:3px 8px;font-size:12px;" onclick="setViewMode('week')">雙頁跨頁 (每頁上下2天)</button>
         <button class="btn" id="viewModeDay" style="padding:3px 8px;font-size:12px;" onclick="setViewMode('day')">單日大畫面</button>
+        <button class="btn" id="viewModeList" style="padding:3px 8px;font-size:12px;" onclick="setViewMode('list')">整週查閱</button>
+        <button class="btn" id="viewModeWeek" style="padding:3px 8px;font-size:12px;" onclick="setViewMode('week')">雙頁跨頁</button>
       </div>
       <button class="btn" onclick="toggleTheme()">切換黑板／白底</button>
       <button class="btn btn-primary" onclick="toggleFullscreen()">全螢幕投影</button>
@@ -797,15 +856,13 @@
     }
 
     function updateViewModeButtons() {
-      const wBtn = document.getElementById('viewModeWeek');
       const dBtn = document.getElementById('viewModeDay');
-      if (viewMode === 'week') {
-        wBtn.classList.add('btn-primary');
-        dBtn.classList.remove('btn-primary');
-      } else {
-        dBtn.classList.add('btn-primary');
-        wBtn.classList.remove('btn-primary');
-      }
+      const lBtn = document.getElementById('viewModeList');
+      const wBtn = document.getElementById('viewModeWeek');
+      [dBtn, lBtn, wBtn].forEach(b => b.classList.remove('btn-primary'));
+      if (viewMode === 'day') dBtn.classList.add('btn-primary');
+      else if (viewMode === 'list') lBtn.classList.add('btn-primary');
+      else wBtn.classList.add('btn-primary');
     }
 
     function shiftWeek(delta) {
@@ -1005,6 +1062,30 @@
         const d = parseDateKey(activeDateStr);
         container.innerHTML = buildSingleDayBoardHtml(d, activeDateStr);
         container.style.display = 'flex';
+        return;
+      }
+
+      if (viewMode === 'list') {
+        container.style.display = 'block';
+        const mon = getMonday(parseDateKey(activeDateStr));
+        const cols = [];
+        for (let i = 0; i < 5; i++) {
+          const d = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i);
+          const key = formatDateKey(d);
+          const isActive = key === activeDateStr ? ' active' : '';
+          const dayItems = getDayItems(key);
+          const cleanItems = dayItems.map(t => escapeHtml(t.replace(/[\(（][ㄅ-ㄩˊˇˋ˙]+[\)）]/g, '')));
+          const bodyHtml = cleanItems.length
+            ? `<ol class="overview-items">${cleanItems.map(t => `<li>${t}</li>`).join('')}</ol>`
+            : `<div class="overview-empty">尚無紀錄</div>`;
+          cols.push(`
+            <div class="overview-col${isActive}" onclick="selectDay('${key}')">
+              <div class="overview-date">${d.getMonth()+1}/${d.getDate()}（週${DAY_CHARS[d.getDay()]}）</div>
+              ${bodyHtml}
+            </div>
+          `);
+        }
+        container.innerHTML = `<div class="week-overview">${cols.join('')}</div>`;
         return;
       }
 
