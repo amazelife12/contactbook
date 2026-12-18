@@ -15,9 +15,9 @@
       --line-color: rgba(247, 245, 235, 0.28);
       --ui-bg: #ffffff;
       --ui-border: #d1d5db;
-      --font-size: 36px;
-      --board-height: 480px;
-      --board-min-height: 480px;
+      --font-size: 44px;
+      --board-height: 540px;
+      --board-min-height: 540px;
       --kai-font: "DFKai-SB", "BiauKai", "標楷體", "LXGW WenKai TC", serif;
     }
 
@@ -830,7 +830,8 @@
     <div class="toolbar-group">
       <label class="slider-label">
         字體
-        <input type="range" id="fontSizeRange" min="24" max="56" value="36" oninput="updateSize()" />
+        <input type="range" id="fontSizeRange" min="24" max="96" value="44" oninput="updateSize()" />
+        <span id="fontSizeVal" style="min-width:28px;font-weight:700;color:#2563eb;">44</span>
       </label>
       <label class="slider-label">
         每行字數
@@ -838,7 +839,7 @@
       </label>
       <label class="slider-label">
         行高
-        <input type="range" id="heightRange" min="320" max="680" value="460" oninput="updateHeight()" />
+        <input type="range" id="heightRange" min="320" max="1000" value="540" oninput="updateHeight()" />
       </label>
     </div>
   </header>
@@ -856,6 +857,9 @@
         <div id="editingDayLabel" style="font-size:12.5px;color:#0369a1;font-weight:700;"></div>
       </div>
 
+      <button class="btn" id="toggleToolsBtn" onclick="toggleEditorTools()" style="width:100%;font-weight:700;padding:7px 10px;background:#f1f5f9;border-color:#cbd5e1;color:#1e293b;">▴ 收合下方操作區</button>
+
+      <div id="editorToolsContainer" style="display:flex;flex-direction:column;gap:12px;">
       <div class="panel-section sec-hint">
         <h2>使用說明</h2>
         <div class="hint-box" style="background:transparent;border:none;padding:0;color:#92400e;">
@@ -923,6 +927,7 @@
         </div>
         <div class="item-list" id="itemList"></div>
       </div>
+      </div><!-- /editorToolsContainer -->
     </aside>
   </main>
 
@@ -993,6 +998,7 @@
       updateViewModeButtons();
       renderTags();
       renderAll();
+      applyEditorToolsState();
     }
 
     function setViewMode(mode) {
@@ -1560,9 +1566,36 @@
       }
     }
 
+
+    let editorToolsCollapsed = localStorage.getItem('contactbook_tools_collapsed') === 'true';
+
+    function applyEditorToolsState() {
+      const box = document.getElementById('editorToolsContainer');
+      const btn = document.getElementById('toggleToolsBtn');
+      if (!box || !btn) return;
+      if (editorToolsCollapsed) {
+        box.style.display = 'none';
+        btn.textContent = '▾ 展開下方操作區';
+      } else {
+        box.style.display = 'flex';
+        btn.textContent = '▴ 收合下方操作區';
+      }
+    }
+
+    function toggleEditorTools() {
+      editorToolsCollapsed = !editorToolsCollapsed;
+      localStorage.setItem('contactbook_tools_collapsed', String(editorToolsCollapsed));
+      applyEditorToolsState();
+    }
+
     function toggleTheme() { document.body.classList.toggle('theme-white'); }
     function toggleFullscreen() { document.body.classList.toggle('fullscreen-mode'); }
-    function updateSize() { document.documentElement.style.setProperty('--font-size', `${document.getElementById('fontSizeRange').value}px`); }
+    function updateSize() {
+      const val = document.getElementById('fontSizeRange').value;
+      document.documentElement.style.setProperty('--font-size', `${val}px`);
+      const lbl = document.getElementById('fontSizeVal');
+      if (lbl) lbl.textContent = val;
+    }
     function updateHeight() { document.documentElement.style.setProperty('--board-height', `${document.getElementById('heightRange').value}px`);
       document.documentElement.style.setProperty('--board-min-height', `${document.getElementById('heightRange').value}px`); }
     function updateCellsPerCol() {
