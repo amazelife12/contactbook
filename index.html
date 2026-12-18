@@ -186,12 +186,9 @@
     }
 
     .board-header-bar {
-      position: relative;
       display: flex;
-      flex-wrap: nowrap;
       align-items: center;
-      justify-content: space-between;
-      gap: 10px;
+      justify-content: center;
       border-bottom: 2px solid var(--line-color);
       padding-bottom: 10px;
     }
@@ -199,14 +196,38 @@
       border-bottom: none;
       padding-bottom: 0;
       margin-bottom: 0;
-      white-space: nowrap;     /* 強制「回家功課與攜帶物品」保持單行不換行 */
-      text-align: left;
-      font-size: clamp(16px, 3.2vw, 36px);
-      letter-spacing: clamp(2px, 0.8vw, 10px);
-      flex: 1 1 auto;
-      min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      white-space: nowrap;     /* 固定單行 */
+      text-align: center;
+      font-size: clamp(18px, 2.8vw, 36px); /* 固定大小，不隨內容 A+/A- 改變 */
+      letter-spacing: clamp(3px, 0.9vw, 10px);
+      font-weight: 700;
+    }
+
+    /* 全版放大時，左下角極簡半透明的老師控制條（不干擾黑板標題與小孩閱讀視線） */
+    .max-floating-bar {
+      display: none;
+      position: fixed;
+      bottom: 16px;
+      left: 16px;
+      z-index: 200;
+      align-items: center;
+      gap: 4px;
+      background: rgba(17, 24, 39, 0.72);
+      color: #f9fafb;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif;
+      font-size: 13px;
+      opacity: 0.35;
+      transition: opacity 0.2s ease;
+      backdrop-filter: blur(6px);
+    }
+    .max-floating-bar:hover {
+      opacity: 1;
+    }
+    body.maximize-mode .max-floating-bar {
+      display: inline-flex;
     }
     .board-header-actions {
       position: static;        /* 改為一般彈性排版，不再絕對定位蓋到標題文字 */
@@ -987,7 +1008,8 @@
         <button class="btn" id="viewModeList" style="padding:3px 8px;font-size:12px;" onclick="setViewMode('list')">整週檢閱</button>
       </div>
       <button class="btn" onclick="toggleTheme()">切換黑板／白底</button>
-      <button class="btn btn-primary" onclick="toggleFullscreen()">全螢幕投影</button>
+      <button class="btn btn-primary" onclick="toggleMaximizeBoard()">□ 全版放大</button>
+      <button class="btn" onclick="toggleFullscreen()">全螢幕投影</button>
     </div>
 
     <div class="toolbar-group">
@@ -1011,14 +1033,6 @@
     <section class="board-wrapper">
       <div class="board-header-bar">
         <div class="board-top-label">回家功課與攜帶物品</div>
-        <div class="board-header-actions">
-          <div class="max-font-ctrl" title="調整全版放大時的字體大小">
-            <button type="button" class="max-font-btn" onclick="adjustMaxScale(-0.1)">A-</button>
-            <span class="max-font-val" id="maxScaleVal">100%</span>
-            <button type="button" class="max-font-btn" onclick="adjustMaxScale(0.1)">A+</button>
-          </div>
-          <button class="window-max-btn" id="windowMaxBtn" onclick="toggleMaximizeBoard()" title="全版放大／還原視窗">□ 全版放大</button>
-        </div>
       </div>
       <div class="board-content" id="boardContent"></div>
     </section>
@@ -1827,6 +1841,15 @@
       <button type="button" onclick="applyPopoverBpmf('bpmf')">純注音</button>
       <button type="button" class="primary" onclick="applyPopoverBpmf('both')">國字+注音</button>
     </div>
+  </div>
+
+
+  <div class="max-floating-bar" id="maxFloatingBar" title="老師專用控制列（可拖曳或收合）">
+    <button type="button" class="max-font-btn" onclick="adjustMaxScale(-0.1)">A-</button>
+    <span class="max-font-val" id="maxScaleVal">100%</span>
+    <button type="button" class="max-font-btn" onclick="adjustMaxScale(0.1)">A+</button>
+    <span style="width:1px;height:14px;background:rgba(255,255,255,0.25);margin:0 2px;"></span>
+    <button type="button" class="max-font-btn" onclick="toggleMaximizeBoard()">❐ 還原</button>
   </div>
 
 </body>
