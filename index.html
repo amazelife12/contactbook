@@ -678,6 +678,72 @@
       margin-top: 24px;
     }
 
+
+    /* 點擊純國字時的「加注音 / 改注音」小浮動視窗 */
+    .bpmf-popover {
+      position: fixed;
+      z-index: 9999;
+      background: #ffffff;
+      color: #1f2937;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 10px 12px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif;
+      width: 220px;
+    }
+    .bpmf-popover.show { display: flex; }
+    .bpmf-popover-title {
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .bpmf-popover input {
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      font-size: 15px;
+    }
+    .bpmf-popover-actions {
+      display: flex;
+      gap: 6px;
+      justify-content: flex-end;
+    }
+    .bpmf-popover-actions button {
+      padding: 4px 8px;
+      font-size: 12px;
+      border-radius: 5px;
+      border: 1px solid #d1d5db;
+      background: #f9fafb;
+      cursor: pointer;
+    }
+    .bpmf-popover-actions button.primary {
+      background: #2563eb;
+      color: #fff;
+      border-color: #2563eb;
+    }
+    .plain-hanzi-btn {
+      cursor: pointer;
+      border-radius: 6px;
+      padding: 2px 4px;
+      transition: background 0.15s;
+      min-width: calc(var(--font-size) * 1.05);
+      text-align: center;
+      display: inline-block;
+    }
+    .plain-hanzi-btn:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+    body.theme-white .plain-hanzi-btn:hover {
+      background: rgba(0, 0, 0, 0.08);
+    }
+
   </style>
 </head>
 <body>
@@ -732,7 +798,8 @@
       <h2>新增當日聯絡事項</h2>
       <div class="hint-box">
         • <b>直接輸入國字</b>即可（系統預設顯示純國字，適合全校各年級）。<br />
-        • 低年級若需注音：在國字後加 <code>(注音)</code>，如 <code>習(ㄒㄧˊ)</code>，再於黑板上<b>點按該字</b>切換「國字＋注音／純國字／純注音」。
+        • <b>英數並列</b>：使用 <code>[L10]</code>（或用下方「插入並列」），該段會<b>整組橫排在同一格</b>；<code>L10</code> 也會自動並列。
+        <br />• <b>加注音／切換注音</b>：直接在黑板上<b>點按任何一個國字</b>，就會跳出小視窗輸入注音，並選擇「<b>國字＋注音</b>／<b>純國字</b>／<b>純注音</b>」（有注音後再點按可循環切換）。
       </div>
 
       <div class="input-row">
@@ -757,6 +824,12 @@
         <button class="btn" style="padding:3px 9px;font-size:14px;" onclick="appendText('、')">、</button>
         <button class="btn" style="padding:3px 9px;font-size:14px;" onclick="appendText('!')">!</button>
         <button class="btn" style="padding:3px 9px;font-size:14px;" onclick="appendText('-')">-</button>
+      </div>
+
+      <div class="page-helper" style="flex-wrap:wrap;">
+        <span style="font-size:12.5px;color:#374151;font-weight:600;">並列(同格)：</span>
+        <input type="text" id="tcyInput" placeholder="例：L10、12" style="width:92px;" onkeydown="if(event.key==='Enter') insertTcy()" />
+        <button class="btn" style="margin-left:auto;padding:4px 8px;font-size:12.5px;" onclick="insertTcy()">插入並列</button>
       </div>
 
       <div class="quick-section">
@@ -937,24 +1010,27 @@
 
     function getLineTokenArray(raw, dateKey, rowIdx) {
       const text = raw.trim().replace(/^\d+[\.、．]\s*/, '');
-      const tokenRegex = /([\u4e00-\u9fff])\s*[\(（]([ㄅ-ㄩˊˇˋ˙]+)[\)）]|([pP]\.?)\s*(\d+)\s*(?:[-–~～]|到(?:[\(（][ㄅ-ㄩˊˇˋ˙]+[\)）])?)\s*([pP]\.?)?\s*(\d+)|([pP]\.?)\s*(\d+)|(\d{1,3})|([^\s])/g;
+      const tokenRegex = /\[([^\[\]]{1,8})\]|([\u4e00-\u9fff])\s*[\(（]([ㄅ-ㄩˊˇˋ˙]+)[\)）]|([pP]\.?)\s*(\d+)\s*(?:[-–~～]|到(?:[\(（][ㄅ-ㄩˊˇˋ˙]+[\)）])?)\s*([pP]\.?)?\s*(\d+)|([pP]\.?)\s*(\d+)|([A-Za-z]{1,2}\d{1,3})|(\d{1,3})|([^\s])/g;
 
       const tokens = [];
       let match;
       let charCounter = 0;
 
       while ((match = tokenRegex.exec(text)) !== null) {
-        if (match[1] && match[2]) {
+        if (match[1]) {
+          // 自訂並列 [L10] 或 [12]
+          tokens.push(`<div class="cell-slot"><span class="tcy">${escapeHtml(match[1])}</span></div>`);
+        } else if (match[2] && match[3]) {
           const key = `${dateKey}-${rowIdx}-${charCounter}`;
           const mode = charModes[key] || 'both';
           tokens.push(`<div class="cell-slot"><div class="char-unit" data-key="${key}" data-mode="${mode}" title="點按切換：國字＋注音 / 純國字 / 純注音" onclick="event.stopPropagation(); cycleMode(this, '${key}')">
-            <span class="hanzi">${escapeHtml(match[1])}</span>
-            ${createBpmfHtml(match[2])}
+            <span class="hanzi">${escapeHtml(match[2])}</span>
+            ${createBpmfHtml(match[3])}
           </div></div>`);
           charCounter++;
-        } else if (match[4] && match[6]) {
-          const left = `p.${match[4]}`;
-          const right = match[5] ? `p.${match[6]}` : match[6];
+        } else if (match[5] && match[7]) {
+          const left = `p.${match[5]}`;
+          const right = match[6] ? `p.${match[7]}` : match[7];
           tokens.push(`<div class="cell-slot"><span class="tcy">${left}</span></div>`);
           const daoKey = `${dateKey}-${rowIdx}-${charCounter}`;
           const daoMode = charModes[daoKey] || 'hanzi';
@@ -964,16 +1040,80 @@
           </div></div>`);
           charCounter++;
           tokens.push(`<div class="cell-slot"><span class="tcy">${right}</span></div>`);
-        } else if (match[8]) {
-          tokens.push(`<div class="cell-slot"><span class="tcy">p.${match[8]}</span></div>`);
         } else if (match[9]) {
-          tokens.push(`<div class="cell-slot"><span class="tcy">${match[9]}</span></div>`);
+          tokens.push(`<div class="cell-slot"><span class="tcy">p.${match[9]}</span></div>`);
         } else if (match[10]) {
-          tokens.push(`<div class="cell-slot"><span class="plain-char">${escapeHtml(match[10])}</span></div>`);
+          // 自動識別英數並列，如 L10、U3、A12
+          tokens.push(`<div class="cell-slot"><span class="tcy">${escapeHtml(match[10])}</span></div>`);
+        } else if (match[11]) {
+          tokens.push(`<div class="cell-slot"><span class="tcy">${match[11]}</span></div>`);
+        } else if (match[12]) {
+          const ch = match[12];
+          if (/[\u4e00-\u9fff]/.test(ch)) {
+            const pKey = `${dateKey}-${rowIdx}-${charCounter}`;
+            const startIdx = match.index;
+            tokens.push(`<div class="cell-slot"><span class="plain-char plain-hanzi-btn" title="點按為「${ch}」加上注音或切換純注音" onclick="event.stopPropagation(); openBpmfPopover(this, '${dateKey}', ${rowIdx}, ${startIdx}, '${ch}', '${pKey}', '')">${escapeHtml(ch)}</span></div>`);
+            charCounter++;
+          } else {
+            tokens.push(`<div class="cell-slot"><span class="plain-char">${escapeHtml(ch)}</span></div>`);
+          }
         }
       }
       return tokens;
     }
+
+
+    let popoverState = null;
+
+    function openBpmfPopover(el, dateKey, rowIdx, startIdx, ch, charKey, currentBpmf) {
+      popoverState = { dateKey, rowIdx, startIdx, ch, charKey };
+      const pop = document.getElementById('bpmfPopover');
+      const rect = el.getBoundingClientRect();
+      document.getElementById('popoverCharTitle').textContent = `為「${ch}」設定注音`;
+      const input = document.getElementById('popoverBpmfInput');
+      input.value = currentBpmf || '';
+      pop.style.top = `${Math.min(rect.bottom + 8, window.innerHeight - 140)}px`;
+      pop.style.left = `${Math.min(Math.max(12, rect.left - 80), window.innerWidth - 236)}px`;
+      pop.classList.add('show');
+      setTimeout(() => input.focus(), 30);
+    }
+
+    function closeBpmfPopover() {
+      document.getElementById('bpmfPopover').classList.remove('show');
+      popoverState = null;
+    }
+
+    function applyPopoverBpmf(mode = 'both') {
+      if (!popoverState) return;
+      const { dateKey, rowIdx, startIdx, ch, charKey } = popoverState;
+      const bpmf = document.getElementById('popoverBpmfInput').value.trim();
+      const dayItems = getDayItems(dateKey);
+      const raw = dayItems[rowIdx] || '';
+
+      const prefixMatch = raw.trimStart().match(/^\d+[\.、．]\s*/);
+      const leadingSpaces = raw.length - raw.trimStart().length;
+      const offset = leadingSpaces + (prefixMatch ? prefixMatch[0].length : 0);
+      const realPos = offset + startIdx;
+
+      if (bpmf) {
+        const after = raw.slice(realPos + 1);
+        const existingMatch = after.match(/^\s*[\(（][ㄅ-ㄩˊˇˋ˙]+[\)）]/);
+        const rest = existingMatch ? after.slice(existingMatch[0].length) : after;
+        dayItems[rowIdx] = raw.slice(0, realPos) + `${ch}(${bpmf})` + rest;
+        charModes[charKey] = mode;
+        localStorage.setItem(MODE_KEY, JSON.stringify(charModes));
+        saveAllDays();
+      }
+      closeBpmfPopover();
+      renderAll();
+    }
+
+    document.addEventListener('click', (e) => {
+      const pop = document.getElementById('bpmfPopover');
+      if (pop && pop.classList.contains('show') && !pop.contains(e.target) && !e.target.classList.contains('plain-hanzi-btn')) {
+        closeBpmfPopover();
+      }
+    });
 
     function cycleMode(el, key) {
       const order = ['both', 'hanzi', 'bpmf'];
@@ -1137,6 +1277,14 @@
       document.getElementById('pageEnd').value = '';
     }
 
+    function insertTcy() {
+      const input = document.getElementById('tcyInput');
+      const val = input.value.trim();
+      if (!val) return;
+      appendText(`[${val}]`);
+      input.value = '';
+    }
+
     function renderTags() {
       const container = document.getElementById('quickTags');
       container.innerHTML = '';
@@ -1197,5 +1345,19 @@
 
     initApp();
   </script>
+
+  <div class="bpmf-popover" id="bpmfPopover">
+    <div class="bpmf-popover-title">
+      <span id="popoverCharTitle">設定注音</span>
+      <button type="button" onclick="closeBpmfPopover()" style="border:none;background:transparent;cursor:pointer;font-size:15px;color:#6b7280;">×</button>
+    </div>
+    <input type="text" id="popoverBpmfInput" placeholder="輸入注音，例：ㄒㄧˊ" onkeydown="if(event.key==='Enter') applyPopoverBpmf()" />
+    <div class="bpmf-popover-actions">
+      <button type="button" onclick="applyPopoverBpmf('hanzi')">純國字</button>
+      <button type="button" onclick="applyPopoverBpmf('bpmf')">純注音</button>
+      <button type="button" class="primary" onclick="applyPopoverBpmf('both')">國字+注音</button>
+    </div>
+  </div>
+
 </body>
 </html>
