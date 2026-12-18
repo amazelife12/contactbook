@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>國小低年級直式聯絡簿</title>
+  <title>國小直式聯絡簿</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap" rel="stylesheet" />
@@ -158,8 +158,8 @@
       flex: 1;
       display: flex;
       flex-direction: row-reverse;
-      justify-content: center;
-      align-items: flex-start;
+      justify-content: flex-start; /* 內容靠右對齊 */
+      align-items: stretch;
       gap: 0;
       overflow-x: auto;
       padding: 10px 6px;
@@ -170,6 +170,7 @@
       display: flex;
       flex-direction: column;
       align-items: center;
+      justify-content: space-between; /* 與欄位高度切齊均分 */
       border-left: 2px solid var(--line-color);
       padding: 26px 14px 10px 14px;
       margin-left: 4px;
@@ -194,10 +195,12 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 8px;
+      justify-content: space-between;
+      height: 100%;
+      width: 100%;
       font-family: var(--kai-font);
       font-size: calc(var(--font-size) * 0.88);
-      line-height: 1.1;
+      line-height: 1;
     }
 
     .date-num {
@@ -239,7 +242,10 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 6px;
+      justify-content: flex-start;
+      height: 100%;
+      width: 100%;
+      gap: 0;
     }
 
     .cell-slot {
@@ -247,7 +253,8 @@
       align-items: center;
       justify-content: center;
       width: 100%;
-      height: calc(var(--font-size) * 1.3);
+      flex: 1; /* 均分欄位高度，與日期欄切齊 */
+      max-height: calc(var(--board-height) / var(--cells-per-col, 7));
       overflow: hidden;
     }
 
@@ -679,7 +686,7 @@
 
   <header class="toolbar">
     <div class="toolbar-group">
-      <h1>📘 國小低年級直式聯絡簿</h1>
+      <h1>📘 國小直式聯絡簿</h1>
       <div class="date-inputs" style="display:flex;align-items:center;gap:6px;font-size:13px;">
         <button class="btn" style="padding:4px 8px;" onclick="shiftWeek(-1)" title="上一週">◀ 上週</button>
         <input type="date" id="weekRefDate" class="date-picker" onchange="onPickWeekDate()" title="選擇該週任一天" />
@@ -724,8 +731,8 @@
       <hr style="border:none;border-top:1px solid #e5e7eb;margin:2px 0;" />
       <h2>新增當日聯絡事項</h2>
       <div class="hint-box">
-        • <b>滑鼠點按單字</b>：切換「國字＋注音 → 純國字 → 純注音」。<br />
-        • <b>注音格式</b>：使用 <code>國字(注音)</code>，例如 <code>心(ㄒㄧㄣ)情(ㄑㄧㄥˊ)</code>。
+        • <b>直接輸入國字</b>即可（系統預設顯示純國字，適合全校各年級）。<br />
+        • 低年級若需注音：在國字後加 <code>(注音)</code>，如 <code>習(ㄒㄧˊ)</code>，再於黑板上<b>點按該字</b>切換「國字＋注音／純國字／純注音」。
       </div>
 
       <div class="input-row">
@@ -756,7 +763,7 @@
         <div style="font-size:13px;font-weight:600;color:#374151;">常用語詞（點擊插入，可自行增刪）</div>
         <div class="quick-tags" id="quickTags"></div>
         <div class="add-tag-row">
-          <input type="text" id="newTagInput" placeholder="新增常用詞，例：背(ㄅㄟˋ)書(ㄕㄨ)" onkeydown="if(event.key==='Enter') addCustomTag()" />
+          <input type="text" id="newTagInput" placeholder="新增常用詞，例：背書、考卷簽名" onkeydown="if(event.key==='Enter') addCustomTag()" />
           <button class="btn" style="padding:4px 10px;font-size:13px;" onclick="addCustomTag()">＋加入</button>
         </div>
       </div>
@@ -773,19 +780,19 @@
   </main>
 
   <script>
-    const WEEKLY_KEY = 'contactbook_weekly_v5';
+    const WEEKLY_KEY = 'contactbook_weekly_v6';
     const MODE_KEY = 'contactbook_char_modes_v5';
-    const TAGS_KEY = 'contactbook_custom_tags_v5';
+    const TAGS_KEY = 'contactbook_custom_tags_v6';
     let maxCellsPerCol = parseInt(localStorage.getItem('contactbook_cells_per_col_v5') || '7', 10);
     const TOTAL_COLS = 6;
     const DAY_CHARS = ['日', '一', '二', '三', '四', '五', '六'];
 
     const DEFAULT_TAGS = [
-      { label: '國習', value: '國(ㄍㄨㄛˊ)習(ㄒㄧˊ) ' },
-      { label: '數作', value: '數(ㄕㄨˋ)作(ㄗㄨㄛˋ) ' },
-      { label: '訂正', value: '訂(ㄉㄧㄥˋ)正(ㄓㄥˋ) ' },
-      { label: '簽名', value: '簽(ㄑㄧㄢ)名(ㄇㄧㄥˊ) ' },
-      { label: '帶水壺', value: '帶(ㄉㄞˋ)水(ㄕㄨㄟˇ)壺(ㄏㄨˊ) ' }
+      { label: '國習', value: '國習 ' },
+      { label: '數作', value: '數作 ' },
+      { label: '訂正', value: '訂正 ' },
+      { label: '簽名', value: '簽名 ' },
+      { label: '帶水壺', value: '帶水壺 ' }
     ];
 
     let allDays = JSON.parse(localStorage.getItem(WEEKLY_KEY) || '{}');
@@ -798,8 +805,8 @@
     // 若今天是初次開啟，放入預設範例
     if (Object.keys(allDays).length === 0) {
       allDays[activeDateStr] = [
-        '心(ㄒㄧㄣ)情(ㄑㄧㄥˊ)小(ㄒㄧㄠˇ)語(ㄩˇ)。',
-        '國(ㄍㄨㄛˊ)語(ㄩˇ)習(ㄒㄧˊ)作(ㄗㄨㄛˋ) p20-p22'
+        '心情小語。',
+        '國語習作 P.20到P.22'
       ];
       localStorage.setItem(WEEKLY_KEY, JSON.stringify(allDays));
     }
@@ -835,6 +842,7 @@
     function initApp() {
       document.getElementById('weekRefDate').value = activeDateStr;
       document.getElementById('cellsPerColInput').value = maxCellsPerCol;
+      document.documentElement.style.setProperty('--cells-per-col', maxCellsPerCol);
       updateViewModeButtons();
       renderTags();
       renderAll();
@@ -929,7 +937,7 @@
 
     function getLineTokenArray(raw, dateKey, rowIdx) {
       const text = raw.trim().replace(/^\d+[\.、．]\s*/, '');
-      const tokenRegex = /([\u4e00-\u9fff])\s*[\(（]([ㄅ-ㄩˊˇˋ˙]+)[\)）]|([pP]\.?)\s*(\d+)\s*(?:[-–~～]|到)\s*([pP]\.?)?\s*(\d+)|([pP]\.?)\s*(\d+)|(\d{1,3})|([^\s])/g;
+      const tokenRegex = /([\u4e00-\u9fff])\s*[\(（]([ㄅ-ㄩˊˇˋ˙]+)[\)）]|([pP]\.?)\s*(\d+)\s*(?:[-–~～]|到(?:[\(（][ㄅ-ㄩˊˇˋ˙]+[\)）])?)\s*([pP]\.?)?\s*(\d+)|([pP]\.?)\s*(\d+)|(\d{1,3})|([^\s])/g;
 
       const tokens = [];
       let match;
@@ -948,7 +956,13 @@
           const left = `p.${match[4]}`;
           const right = match[5] ? `p.${match[6]}` : match[6];
           tokens.push(`<div class="cell-slot"><span class="tcy">${left}</span></div>`);
-          tokens.push(`<div class="cell-slot"><span class="plain-char">到</span></div>`);
+          const daoKey = `${dateKey}-${rowIdx}-${charCounter}`;
+          const daoMode = charModes[daoKey] || 'hanzi';
+          tokens.push(`<div class="cell-slot"><div class="char-unit" data-key="${daoKey}" data-mode="${daoMode}" title="點按切換：國字＋注音 / 純國字 / 純注音" onclick="event.stopPropagation(); cycleMode(this, '${daoKey}')">
+            <span class="hanzi">到</span>
+            ${createBpmfHtml('ㄉㄠˋ')}
+          </div></div>`);
+          charCounter++;
           tokens.push(`<div class="cell-slot"><span class="tcy">${right}</span></div>`);
         } else if (match[8]) {
           tokens.push(`<div class="cell-slot"><span class="tcy">p.${match[8]}</span></div>`);
@@ -1176,6 +1190,7 @@
       if (!isNaN(val) && val >= 3 && val <= 15) {
         maxCellsPerCol = val;
         localStorage.setItem('contactbook_cells_per_col_v5', String(val));
+        document.documentElement.style.setProperty('--cells-per-col', val);
         renderBoard();
       }
     }
