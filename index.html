@@ -117,12 +117,13 @@
       background: var(--bg-color);
       color: var(--text-color);
       border-radius: 16px;
-      padding: 24px 28px;
+      padding: 20px 24px 0 24px;
       box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
       border: 10px solid #6b4f35;
       display: flex;
       flex-direction: column;
-      min-height: 580px;
+      height: fit-content;
+      min-height: 0;
       overflow-x: auto;
     }
 
@@ -131,7 +132,7 @@
     body.fullscreen-mode .toolbar,
     body.fullscreen-mode .editor-panel { display: none; }
     body.fullscreen-mode .main-container { max-width: 100%; padding: 0; grid-template-columns: 1fr; }
-    body.fullscreen-mode .board-wrapper { border-radius: 0; min-height: 100vh; border-width: 8px; }
+    body.fullscreen-mode .board-wrapper { border-radius: 0; height: 100vh; min-height: 100vh; border-width: 8px; }
 
     .exit-fs-btn {
       display: none;
@@ -149,7 +150,7 @@
       font-weight: 700;
       letter-spacing: 10px;
       padding-bottom: 12px;
-      margin-bottom: 18px;
+      margin-bottom: 0; /* 與下方直線頂端直接切齊 */
       border-bottom: 2px solid var(--line-color);
       color: var(--text-color);
       opacity: 0.95;
@@ -163,8 +164,8 @@
       align-items: stretch;
       gap: 0;
       overflow-x: auto;
-      padding: 10px 6px;
-      min-height: var(--board-height);
+      padding: 0; /* 移除上下留白，讓直線上下與黑板區域完全切齊 */
+      height: var(--board-height);
     }
 
     .date-col {
@@ -173,10 +174,10 @@
       align-items: center;
       justify-content: space-between; /* 與欄位高度切齊均分 */
       border-left: 2px solid var(--line-color);
-      padding: 26px 14px 10px 14px;
-      margin-left: 4px;
+      padding: 26px 14px 14px 14px;
+      margin-left: 0;
       width: calc(var(--font-size) * 1.9);
-      height: var(--board-height);
+      height: 100%;
       flex-shrink: 0;
     }
 
@@ -218,9 +219,9 @@
       flex-direction: column;
       align-items: center;
       border-left: 1px dashed var(--line-color);
-      padding: 26px 0 10px 0; /* 頂端固定空間放不佔格的編號 */
+      padding: 26px 0 14px 0; /* 頂端固定空間放不佔格的編號 */
       width: calc(var(--font-size) * 2.05); /* 每行固定寬度，不會因有字/有注音而變寬 */
-      height: var(--board-height);          /* 每行固定高度，線條長短一致 */
+      height: 100%;          /* 與黑板顯示區域上下完全切齊 */
       flex-shrink: 0;
     }
     .entry-col:last-child { border-left: none; }
