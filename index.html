@@ -114,10 +114,11 @@
     }
 
     .board-wrapper {
+      position: relative;
       background: var(--bg-color);
       color: var(--text-color);
       border-radius: 16px;
-      padding: 20px 24px 0 24px;
+      padding: 16px 20px 0 20px;
       box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
       border: 10px solid #6b4f35;
       display: flex;
@@ -125,6 +126,148 @@
       height: fit-content;
       min-height: 0;
       overflow-x: auto;
+    }
+
+    /* 類似電腦視窗的「全版放大」模式 */
+    body.maximize-mode .toolbar,
+    body.maximize-mode .editor-panel { display: none; }
+    body.maximize-mode .main-container {
+      max-width: 100%;
+      width: 100vw;
+      height: 100vh;
+      padding: 0;
+      grid-template-columns: 1fr;
+    }
+    body.maximize-mode .board-wrapper {
+      border-radius: 0;
+      border-width: 8px;
+      width: 100vw;
+      height: 100vh;
+      padding: 12px 18px 0 18px;
+      overflow: hidden;
+    }
+    body.maximize-mode .board-content {
+      height: 100% !important;
+      flex: 1;
+    }
+    body.maximize-mode .board-top-label {
+      font-size: calc(clamp(28px, 4.2vh, 54px) * var(--max-scale, 1));
+      padding-bottom: 10px;
+    }
+    body.maximize-mode .date-col {
+      width: 10%;
+      padding: 30px 4px 10px 4px;
+    }
+    body.maximize-mode .entry-col {
+      flex: 1 1 0;
+      width: auto;
+      padding: 30px 0 10px 0;
+    }
+    body.maximize-mode .date-vertical {
+      font-size: calc(clamp(22px, 3.6vh, 46px) * var(--max-scale, 1));
+    }
+    body.maximize-mode .date-num {
+      font-size: calc(clamp(20px, 3vh, 38px) * var(--max-scale, 1));
+    }
+    body.maximize-mode .entry-num {
+      font-size: calc(clamp(16px, 2.2vh, 26px) * var(--max-scale, 1));
+    }
+    body.maximize-mode .hanzi,
+    body.maximize-mode .plain-char {
+      font-size: calc(clamp(28px, 5.2vh, 66px) * var(--max-scale, 1));
+    }
+    body.maximize-mode .bpmf {
+      font-size: calc(clamp(11px, 1.8vh, 22px) * var(--max-scale, 1));
+    }
+    body.maximize-mode .tcy {
+      font-size: calc(clamp(20px, 3.6vh, 44px) * var(--max-scale, 1));
+    }
+
+    .board-header-bar {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-bottom: 2px solid var(--line-color);
+      padding-bottom: 10px;
+    }
+    .board-header-bar .board-top-label {
+      border-bottom: none;
+      padding-bottom: 0;
+      margin-bottom: 0;
+    }
+    .board-header-actions {
+      position: absolute;
+      right: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .max-font-ctrl {
+      display: none;
+      align-items: center;
+      gap: 4px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1.5px solid var(--line-color);
+      border-radius: 8px;
+      padding: 2px 6px;
+      font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif;
+      font-size: 13px;
+      color: var(--text-color);
+    }
+    body.theme-white .max-font-ctrl {
+      background: rgba(0, 0, 0, 0.05);
+    }
+    body.maximize-mode .max-font-ctrl {
+      display: inline-flex;
+    }
+    .max-font-btn {
+      padding: 2px 7px;
+      border: none;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.18);
+      color: var(--text-color);
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    body.theme-white .max-font-btn {
+      background: rgba(0, 0, 0, 0.08);
+    }
+    .max-font-btn:hover {
+      background: rgba(255, 255, 255, 0.32);
+    }
+    .max-font-val {
+      min-width: 36px;
+      text-align: center;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .window-max-btn {
+      padding: 5px 12px;
+      border-radius: 8px;
+      border: 1.5px solid var(--line-color);
+      background: rgba(255, 255, 255, 0.14);
+      color: var(--text-color);
+      font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+    body.theme-white .window-max-btn {
+      background: rgba(0, 0, 0, 0.05);
+    }
+    .window-max-btn:hover {
+      background: rgba(255, 255, 255, 0.28);
+    }
+    body.theme-white .window-max-btn:hover {
+      background: rgba(0, 0, 0, 0.1);
     }
 
     body.theme-white .board-wrapper { border-color: #cbd5e1; }
@@ -256,8 +399,17 @@
       justify-content: center;
       width: 100%;
       flex: 1; /* 均分欄位高度，與日期欄切齊 */
-      max-height: calc(var(--board-height) / var(--cells-per-col, 7));
+      border-top: 1px dashed rgba(247, 245, 235, 0.18); /* 橫向格線，方便低年級小孩比對 */
       overflow: hidden;
+    }
+    body.theme-white .cell-slot {
+      border-top: 1px dashed rgba(31, 41, 55, 0.18);
+    }
+    .cell-slot:last-child {
+      border-bottom: 1px dashed rgba(247, 245, 235, 0.18);
+    }
+    body.theme-white .cell-slot:last-child {
+      border-bottom: 1px dashed rgba(31, 41, 55, 0.18);
     }
 
     .char-unit {
@@ -846,7 +998,17 @@
 
   <main class="main-container">
     <section class="board-wrapper">
-      <div class="board-top-label">回家功課與攜帶物品</div>
+      <div class="board-header-bar">
+        <div class="board-top-label">回家功課與攜帶物品</div>
+        <div class="board-header-actions">
+          <div class="max-font-ctrl" title="調整全版放大時的字體大小">
+            <button type="button" class="max-font-btn" onclick="adjustMaxScale(-0.1)">A-</button>
+            <span class="max-font-val" id="maxScaleVal">100%</span>
+            <button type="button" class="max-font-btn" onclick="adjustMaxScale(0.1)">A+</button>
+          </div>
+          <button class="window-max-btn" id="windowMaxBtn" onclick="toggleMaximizeBoard()" title="全版放大／還原視窗">□ 全版放大</button>
+        </div>
+      </div>
       <div class="board-content" id="boardContent"></div>
     </section>
 
@@ -999,6 +1161,7 @@
       renderTags();
       renderAll();
       applyEditorToolsState();
+      applyMaxScale();
     }
 
     function setViewMode(mode) {
@@ -1331,12 +1494,18 @@
         columns.push({ num: '', tokens: [] });
       }
 
-      const colsHtml = columns.map(c => `
+      const colsHtml = columns.slice(0, TOTAL_COLS).map(c => {
+        const padded = [...c.tokens];
+        while (padded.length < maxCellsPerCol) {
+          padded.push('<div class="cell-slot"></div>');
+        }
+        return `
         <div class="entry-col">
           <div class="entry-num">${c.num}</div>
-          <div class="entry-chars">${c.tokens.join('')}</div>
+          <div class="entry-chars">${padded.slice(0, maxCellsPerCol).join('')}</div>
         </div>
-      `).join('');
+      `;
+      }).join('');
 
       return `<div class="board-content">${dateCol}${colsHtml}</div>`;
     }
@@ -1587,6 +1756,31 @@
       localStorage.setItem('contactbook_tools_collapsed', String(editorToolsCollapsed));
       applyEditorToolsState();
     }
+
+
+
+    let maxScale = parseFloat(localStorage.getItem('contactbook_max_scale') || '1');
+    function applyMaxScale() {
+      document.documentElement.style.setProperty('--max-scale', String(maxScale));
+      const lbl = document.getElementById('maxScaleVal');
+      if (lbl) lbl.textContent = `${Math.round(maxScale * 100)}%`;
+    }
+    function adjustMaxScale(delta) {
+      maxScale = Math.round(Math.max(0.6, Math.min(1.6, maxScale + delta)) * 10) / 10;
+      localStorage.setItem('contactbook_max_scale', String(maxScale));
+      applyMaxScale();
+    }
+
+    function toggleMaximizeBoard() {
+      const isMax = document.body.classList.toggle('maximize-mode');
+      const btn = document.getElementById('windowMaxBtn');
+      if (btn) btn.textContent = isMax ? '❐ 還原' : '□ 全版放大';
+    }
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && document.body.classList.contains('maximize-mode')) {
+        toggleMaximizeBoard();
+      }
+    });
 
     function toggleTheme() { document.body.classList.toggle('theme-white'); }
     function toggleFullscreen() { document.body.classList.toggle('fullscreen-mode'); }
