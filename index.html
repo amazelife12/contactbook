@@ -832,6 +832,15 @@
         <button class="btn" style="margin-left:auto;padding:4px 8px;font-size:12.5px;" onclick="insertTcy()">插入並列</button>
       </div>
 
+      <div class="page-helper" style="flex-wrap:wrap;">
+        <span style="font-size:12.5px;color:#374151;font-weight:600;">破音字讀音：</span>
+        <button class="btn" id="polyBtn" style="margin-left:auto;padding:4px 10px;font-size:12.5px;" onclick="togglePolyPanel()">▾ 展開破音字選擇</button>
+        <div id="polyPanel" style="display:none;width:100%;margin-top:6px;padding-top:8px;border-top:1px dashed #d1d5db;flex-direction:column;gap:8px;">
+          <div style="font-size:12px;color:#4b5563;">點擊要插入的破音字讀音（會自動加上 <code>國字(注音)</code>）：</div>
+          <div id="polyList" style="display:flex;flex-direction:column;gap:6px;max-height:200px;overflow-y:auto;"></div>
+        </div>
+      </div>
+
       <div class="quick-section">
         <div style="font-size:13px;font-weight:600;color:#374151;">常用語詞（點擊插入，可自行增刪）</div>
         <div class="quick-tags" id="quickTags"></div>
@@ -1360,6 +1369,79 @@
       appendText(s && e ? `P.${s}到P.${e}` : `P.${s || e}`);
       document.getElementById('pageStart').value = '';
       document.getElementById('pageEnd').value = '';
+    }
+
+
+    // 常見破音字讀音庫（平常收合，需要時點「展開破音字選擇」按鈕即可直接點選插入）
+    const POLY_CHARS = [
+      { ch: '行', readings: ['ㄒㄧㄥˊ', 'ㄏㄤˊ'] },
+      { ch: '重', readings: ['ㄓㄨㄥˋ', 'ㄔㄨㄥˊ'] },
+      { ch: '教', readings: ['ㄐㄧㄠˋ', 'ㄐㄧㄠ'] },
+      { ch: '長', readings: ['ㄓㄤˇ', 'ㄔㄤˊ'] },
+      { ch: '樂', readings: ['ㄩㄝˋ', 'ㄌㄜˋ'] },
+      { ch: '得', readings: ['ㄉㄜˊ', 'ㄉㄟˇ', 'ㄉㄜ˙'] },
+      { ch: '發', readings: ['ㄈㄚ', 'ㄈㄚˋ'] },
+      { ch: '為', readings: ['ㄨㄟˋ', 'ㄨㄟˊ'] },
+      { ch: '數', readings: ['ㄕㄨˋ', 'ㄕㄨˇ'] },
+      { ch: '背', readings: ['ㄅㄟˋ', 'ㄅㄟ'] },
+      { ch: '調', readings: ['ㄉㄧㄠˋ', 'ㄊㄧㄠˊ'] },
+      { ch: '轉', readings: ['ㄓㄨㄢˇ', 'ㄓㄨㄢˋ'] },
+      { ch: '空', readings: ['ㄎㄨㄥ', 'ㄎㄨㄥˋ'] },
+      { ch: '難', readings: ['ㄋㄢˊ', 'ㄋㄢˋ'] },
+      { ch: '要', readings: ['ㄧㄠˋ', 'ㄧㄠ'] },
+      { ch: '切', readings: ['ㄑㄧㄝ', 'ㄑㄧㄝˋ'] },
+      { ch: '傳', readings: ['ㄔㄨㄢˊ', 'ㄓㄨㄢˋ'] },
+      { ch: '假', readings: ['ㄐㄧㄚˇ', 'ㄐㄧㄚˋ'] },
+      { ch: '好', readings: ['ㄏㄠˇ', 'ㄏㄠˋ'] },
+      { ch: '覺', readings: ['ㄐㄩㄝˊ', 'ㄐㄧㄠˋ'] },
+      { ch: '還', readings: ['ㄏㄞˊ', 'ㄏㄨㄢˊ'] },
+      { ch: '只', readings: ['ㄓˇ', 'ㄓ'] },
+      { ch: '分', readings: ['ㄈㄣ', 'ㄈㄣˋ'] },
+      { ch: '中', readings: ['ㄓㄨㄥ', 'ㄓㄨㄥˋ'] },
+      { ch: '看', readings: ['ㄎㄢˋ', 'ㄎㄢ'] },
+      { ch: '倒', readings: ['ㄉㄠˇ', 'ㄉㄠˋ'] },
+      { ch: '量', readings: ['ㄌㄧㄤˊ', 'ㄌㄧㄤˋ'] },
+      { ch: '散', readings: ['ㄙㄢˋ', 'ㄙㄢˇ'] },
+      { ch: '縫', readings: ['ㄈㄥˊ', 'ㄈㄥˋ'] },
+      { ch: '髒', readings: ['ㄗㄤ', 'ㄗㄤˋ'] }
+    ];
+
+    function togglePolyPanel() {
+      const panel = document.getElementById('polyPanel');
+      const btn = document.getElementById('polyBtn');
+      const isHidden = panel.style.display === 'none' || !panel.style.display;
+      if (isHidden) {
+        panel.style.display = 'flex';
+        btn.textContent = '▴ 收合破音字';
+        renderPolyPanel();
+      } else {
+        panel.style.display = 'none';
+        btn.textContent = '▾ 展開破音字選擇';
+      }
+    }
+
+    function renderPolyPanel() {
+      const container = document.getElementById('polyList');
+      if (container.innerHTML.trim() !== '') return;
+      POLY_CHARS.forEach(item => {
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;';
+        const label = document.createElement('span');
+        label.style.cssText = 'font-weight:700;font-size:14px;min-width:22px;color:#111827;';
+        label.textContent = item.ch;
+        row.appendChild(label);
+
+        item.readings.forEach(r => {
+          const btn = document.createElement('button');
+          btn.className = 'btn';
+          btn.style.cssText = 'padding:2px 8px;font-size:12.5px;';
+          btn.textContent = r;
+          btn.title = `插入 ${item.ch}(${r})`;
+          btn.onclick = () => appendText(`${item.ch}(${r})`);
+          row.appendChild(btn);
+        });
+        container.appendChild(row);
+      });
     }
 
     function insertTcy() {
