@@ -485,9 +485,9 @@
       border-bottom: 1px dashed var(--line-color);
     }
     .week-side {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
     }
     .day-card {
       background: rgba(0, 0, 0, 0.14);
@@ -627,7 +627,7 @@
       </div>
       <div class="date-inputs" style="display:flex;align-items:center;gap:4px;font-size:13px;background:#f3f4f6;padding:3px 6px;border-radius:6px;">
         <span>檢視：</span>
-        <button class="btn" id="viewModeWeek" style="padding:3px 8px;font-size:12px;" onclick="setViewMode('week')">雙頁 (每頁2天／左右各4天)</button>
+        <button class="btn" id="viewModeWeek" style="padding:3px 8px;font-size:12px;" onclick="setViewMode('week')">雙頁跨頁 (每頁上下2天)</button>
         <button class="btn" id="viewModeDay" style="padding:3px 8px;font-size:12px;" onclick="setViewMode('day')">單日大畫面</button>
       </div>
       <button class="btn" onclick="toggleTheme()">切換黑板／白底</button>
@@ -764,17 +764,19 @@
     }
 
     function getWeekDates() {
-      // 產生 8 個版面格子（略過六、日，逢週五下面固定留白）
+      // 依照學校實體聯絡簿跨頁排法：
+      // 每次顯示一組跨頁（共 4 格，右頁上下 2 格 + 左頁上下 2 格）
+      // 略過六、日，逢週五下面那一格固定留白
       const slots = [];
       let offset = 0;
-      while (slots.length < 8) {
+      while (slots.length < 4) {
         const d = new Date(mondayDate.getFullYear(), mondayDate.getMonth(), mondayDate.getDate() + offset);
         offset++;
         const day = d.getDay();
-        if (day === 0 || day === 6) continue; // 略過週六、週日
+        if (day === 0 || day === 6) continue;
         slots.push(d);
-        if (day === 5 && slots.length < 8) {
-          slots.push(null); // 逢週五，下一格留白
+        if (day === 5 && slots.length < 4) {
+          slots.push(null); // 逢週五，下方固定留白
         }
       }
       return slots;
@@ -807,10 +809,31 @@
     }
 
     function shiftWeek(delta) {
-      mondayDate.setDate(mondayDate.getDate() + delta * 7);
-      const monKey = formatDateKey(mondayDate);
-      activeDateStr = monKey;
-      document.getElementById('weekRefDate').value = monKey;
+      // 往前或往後翻一個跨頁（最多 4 個上課日/格子）
+      const d = new Date(mondayDate.getFullYear(), mondayDate.getMonth(), mondayDate.getDate());
+      if (delta > 0) {
+        let count = 0;
+        while (count < 4) {
+          d.setDate(d.getDate() + 1);
+          const w = d.getDay();
+          if (w === 0 || w === 6) continue;
+          count++;
+          if (w === 5 && count < 4) count++; // 週五後面的留白算 1 格
+        }
+      } else {
+        let count = 0;
+        while (count < 4) {
+          d.setDate(d.getDate() - 1);
+          const w = d.getDay();
+          if (w === 0 || w === 6) continue;
+          if (w === 5 && count < 3) count++; // 週五後面的留白算 1 格
+          count++;
+        }
+      }
+      mondayDate = d;
+      const key = formatDateKey(mondayDate);
+      activeDateStr = key;
+      document.getElementById('weekRefDate').value = key;
       renderAll();
     }
 
@@ -844,7 +867,7 @@
       const last = realDates[realDates.length - 1];
       const rocY = first.getFullYear() - 1911;
       document.getElementById('weekRangeLabel').textContent =
-        `${rocY}年 ${first.getMonth()+1}/${first.getDate()}～${last.getMonth()+1}/${last.getDate()}（逢週五留白）`;
+        `${rocY}年 ${first.getMonth()+1}/${first.getDate()}～${last.getMonth()+1}/${last.getDate()}（每頁上下2天）`;
 
       const tabs = document.getElementById('dayTabs');
       tabs.innerHTML = '';
@@ -985,12 +1008,13 @@
         return;
       }
 
-      // 學校聯絡簿雙頁配置：右邊 4 天（2頁×2天），左邊 4 天（2頁×2天）
+      // 依照學校實體聯絡簿跨頁排法：
+      // 右頁（上：第1格、下：第2格），左頁（上：第3格、下：第4格）
+      // 例如第1週右頁為 週一(上)、週二(下)；左頁為 週三(上)、週四(下)
+      // 下一跨頁右頁為 週五(上)、空白(下)；左頁為 週一(上)、週二(下)
       container.style.display = 'block';
-      const rightPage1 = [dates[0], dates[1]]; // 第1頁（右）
-      const rightPage2 = [dates[2], dates[3]]; // 第2頁（右）
-      const leftPage1 = [dates[4], dates[5]];  // 第3頁（左）
-      const leftPage2 = [dates[6], dates[7]];  // 第4頁（左）
+      const rightPage = [dates[0], dates[1]];
+      const leftPage = [dates[2], dates[3]];
 
       const renderCard = (d) => {
         if (!d) {
@@ -1025,14 +1049,8 @@
 
       container.innerHTML = `
         <div class="week-grid">
-          <div style="display:flex;flex-direction:column;gap:14px;">
-            ${renderPage('左頁（上）｜ 2 天', leftPage1)}
-            ${renderPage('左頁（下）｜ 2 天', leftPage2)}
-          </div>
-          <div style="display:flex;flex-direction:column;gap:14px;">
-            ${renderPage('右頁（上）｜ 2 天', rightPage1)}
-            ${renderPage('右頁（下）｜ 2 天', rightPage2)}
-          </div>
+          ${renderPage('左頁（上／下）', leftPage)}
+          ${renderPage('右頁（上／下）', rightPage)}
         </div>
       `;
     }
